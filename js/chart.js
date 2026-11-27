@@ -60,15 +60,25 @@
     var mini = !!o.mini;
     var velas = ej.candles, N = velas.length;
     var W = Math.round(o.ancho || (mini ? 160 : 800));
-    var H = Math.round(o.alto || (mini ? 96 : clamp(W * 0.62, 300, 470)));
+    // en móvil (vertical) el gráfico es proporcionalmente más alto: las velas se leen mejor
+    var H = Math.round(o.alto || (mini ? 96 : W < 520 ? clamp(W * 0.9, 320, 420) : clamp(W * 0.62, 300, 470)));
     var padL = mini ? 4 : 8, padR = mini ? 4 : 50, padT = mini ? 6 : 34, padB = mini ? 6 : 34;
     var X0 = padL, X1 = W - padR, Y0 = padT, Y1 = H - padB;
-    var slot = (X1 - X0) / (N + 1);
-    function x(i) { return X0 + slot * (i + 1); }
+    // ventana visible [a, b] en índices de vela (zoom); por defecto, todo el gráfico
+    var va = 0, vb = N - 1;
+    if (o.ventana && !mini) { va = Math.max(-1, o.ventana[0]); vb = Math.min(N, o.ventana[1]); if (vb - va < 2) { va = 0; vb = N - 1; } }
+    var zoom = va > 0.001 || vb < N - 1.001;
+    var slot = (X1 - X0) / (vb - va + 2);
+    function x(i) { return X0 + slot * (i - va + 1); }
+    var iDesde = Math.max(0, Math.floor(va) - 1), iHasta = Math.min(N - 1, Math.ceil(vb) + 1);
 
+    // escala de precios: velas de la ventana (con zoom se ajusta a lo visible); el objetivo y la
+    // invalidación entran si la entrada (confirmación) está dentro de la ventana
     var lo = Infinity, hi = -Infinity;
-    velas.forEach(function (v) { lo = Math.min(lo, v.l); hi = Math.max(hi, v.h); });
-    if (!mini && !ej.recortado) {
+    for (var iv = Math.max(0, Math.ceil(va)); iv <= Math.min(N - 1, Math.floor(vb)); iv++) { lo = Math.min(lo, velas[iv].l); hi = Math.max(hi, velas[iv].h); }
+    if (!isFinite(lo)) velas.forEach(function (v) { lo = Math.min(lo, v.l); hi = Math.max(hi, v.h); });
+    var conNiveles = !zoom || (ej.iConfirmacion != null && ej.iConfirmacion >= va - 0.5 && ej.iConfirmacion <= vb + 0.5);
+    if (!mini && !ej.recortado && conNiveles) {
       [ej.precioObjetivo, ej.precioInvalidacion].forEach(function (p) {
         if (p != null && isFinite(p)) { lo = Math.min(lo, p); hi = Math.max(hi, p); }
       });
@@ -97,8 +107,8 @@
     var clipId = 'tec' + W + 'x' + H + (mini ? 'm' : '');
     out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H +
       '" class="te-chart' + (mini ? ' te-mini' : '') + '" font-family="' + esc(FUENTE) + '" role="img"' +
-      ' aria-label="Gráfico de velas de ejemplo" data-n="' + N + '" data-x0="' + n1(x(0)) + '" data-dx="' + n1(slot) +
-      '" data-w="' + W + '">');
+      ' aria-label="Gráfico de velas de ejemplo" data-n="' + N + '" data-x0="' + x(0).toFixed(3) + '" data-dx="' + slot.toFixed(4) +
+      '" data-w="' + W + '" data-px0="' + X0 + '" data-px1="' + X1 + '"' + (zoom ? ' data-zoom="1"' : '') + '>');
     out.push('<defs><clipPath id="' + clipId + '"><rect x="' + X0 + '" y="0" width="' + (X1 - X0) + '" height="' + H + '"/></clipPath></defs>');
 
     if (mini) {
@@ -117,8 +127,8 @@
     var mechaW = mini ? 0.8 : clamp(slot * 0.12, 1, 1.6);
     var umbralDoji = (hi - lo) * 0.0015;
     var cajasVelas = [];
-    out.push('<g class="te-velas">');
-    for (var i = 0; i < N; i++) {
+    out.push('<g class="te-velas" clip-path="url(#' + clipId + ')">');
+    for (var i = iDesde; i <= iHasta; i++) {
       if (!visible(i)) continue;
       var v = velas[i], cx = n1(x(i));
       var esDoji = Math.abs(v.c - v.o) < umbralDoji;
@@ -138,9 +148,19 @@
     out.push('</g>');
 
     // ---------- anotaciones ----------
+    // tramo de índices que ocupa cada anotación (para descartar las que quedan fuera de la ventana)
+    function tramoDe(a) {
+      if (a.tipo === 'linea') return [a.de[0], Math.max(a.a[0], a.extender != null ? a.extender : a.a[0])];
+      if (a.tipo === 'nivel' || a.tipo === 'zona') return [a.desde, a.hasta];
+      if (a.tipo === 'resaltar') return [Math.min.apply(null, a.indices), Math.max.apply(null, a.indices)];
+      if (a.tipo === 'flecha') return [Math.min(a.de[0], a.a[0]), Math.max(a.de[0], a.a[0])];
+      if (a.tipo === 'rr') return [a.i, a.hasta];
+      return [a.i, a.i];
+    }
     var anots = (ej.annotations || []).filter(function (a) {
       if ((a.paso || 1) > pasoAnot) return false;
       if (mini) return a.tipo === 'linea' || (a.tipo === 'nivel' && (!a.color || a.color === 'estructura'));
+      if (zoom) { var t = tramoDe(a); if (t[1] < va - 0.5 || t[0] > vb + 0.5) return false; }
       return true;
     });
     if (!o.ocultarDibujo && anots.length) out.push(dibujarAnotaciones());
@@ -394,8 +414,8 @@
         });
 
       var orden = { rr: -1, zona: 0, resaltar: 1, nivel: 2, linea: 3, medida: 4, flecha: 5, punto: 6, marca: 7 };
-      var res = piezas.sort(function (p1, p2) { return orden[p1.a.tipo] - orden[p2.a.tipo]; })
-        .map(function (pz) { return grupo(pz.a, pz.s); });
+      var res = ['<g clip-path="url(#' + clipId + ')">'].concat(piezas.sort(function (p1, p2) { return orden[p1.a.tipo] - orden[p2.a.tipo]; })
+        .map(function (pz) { return grupo(pz.a, pz.s); }), ['</g>']);
       etiquetas.forEach(function (e) {
         var cl = 'te-anot te-etq' + (o.animarPaso != null && e.paso === o.animarPaso ? ' te-nueva' : '');
         res.push('<g class="' + cl + '" data-paso="' + e.paso + '">' + e.svg + '</g>');

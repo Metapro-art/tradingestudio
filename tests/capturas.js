@@ -126,6 +126,46 @@ async function lanzar() {
     // reproducir: pulsar ▶ y capturar a mitad de animación
     await pg.click('#b-play'); await pg.waitForTimeout(900);
     await pg.locator('#det-grafico').screenshot({ path: path.join(OUT, `pagina-reproducir-${det}-${w}.png`) });
+    // zoom: pellizco con dos dedos (móvil) o Ctrl + rueda (escritorio), botones y pantalla completa
+    await pg.goto(url + '#/ruta'); await pg.waitForTimeout(100);   // forzar un detalle nuevo (paso 4, sin reproducir)
+    await pg.goto(url + '#/patron/' + det); await pg.waitForTimeout(300);
+    const velasDe = () => pg.locator('#lienzo .te-vela').count();
+    const total = await velasDe();
+    const caja = await pg.locator('#lienzo svg').boundingBox();
+    const yMedio = caja.y + caja.height / 2, xMedio = caja.x + caja.width * 0.45;
+    if (w < 640) {
+      await pg.evaluate(({ xm, ym }) => {
+        const lz = document.getElementById('lienzo');
+        const ev = (tipo, id, x) => lz.dispatchEvent(new PointerEvent(tipo, { pointerId: id, clientX: x, clientY: ym, pointerType: 'touch', isPrimary: id === 1, bubbles: true }));
+        ev('pointerdown', 1, xm - 20); ev('pointerdown', 2, xm + 20);
+        ev('pointermove', 1, xm - 70); ev('pointermove', 2, xm + 70);
+        ev('pointerup', 1, xm - 70); ev('pointerup', 2, xm + 70);
+      }, { xm: xMedio, ym: yMedio });
+    } else {
+      await pg.mouse.move(xMedio, yMedio);
+      await pg.keyboard.down('Control'); await pg.mouse.wheel(0, -250); await pg.keyboard.up('Control');
+    }
+    await pg.waitForTimeout(250);
+    const conZoom = await velasDe();
+    if (!(conZoom < total) || !(await pg.locator('#lienzo svg[data-zoom]').count())) errores.push(`${w}px: el ${w < 640 ? 'pellizco' : 'Ctrl + rueda'} no hace zoom (${total} → ${conZoom} velas)`);
+    await pg.locator('#det-grafico').screenshot({ path: path.join(OUT, `pagina-zoom-${w}.png`) });
+    await pg.click('#d-zreset'); await pg.waitForTimeout(150);
+    if (await velasDe() !== total) errores.push(`${w}px: ⟲ no vuelve a la vista completa`);
+    await pg.click('#d-zmas'); await pg.waitForTimeout(150);
+    if (!(await velasDe() < total)) errores.push(`${w}px: el botón + no acerca`);
+    const altoAntes = (await pg.locator('#lienzo svg').boundingBox()).height;
+    await pg.click('#d-zexp'); await pg.waitForTimeout(300);
+    const expandido = await pg.locator('#det-grafico.expandido').count();
+    const altoDespues = (await pg.locator('#lienzo svg').boundingBox()).height;
+    if (!expandido || !(altoDespues > altoAntes)) errores.push(`${w}px: pantalla completa no agranda el gráfico (${Math.round(altoAntes)} → ${Math.round(altoDespues)} px)`);
+    await pg.screenshot({ path: path.join(OUT, `pagina-expandido-${w}.png`) });
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+    if (await pg.locator('#det-grafico.expandido').count()) errores.push(`${w}px: Esc no sale de pantalla completa`);
+    // práctica: el gráfico también hace zoom
+    await pg.goto(url + '#/practica'); await pg.waitForTimeout(300);
+    const pTotal = await pg.locator('#p-lienzo .te-vela').count();
+    await pg.click('#p-zmas'); await pg.waitForTimeout(150);
+    if (!(await pg.locator('#p-lienzo .te-vela').count() < pTotal)) errores.push(`${w}px: el zoom de la práctica no acerca`);
     // TE.app.refrescar(): un patrón registrado tarde (como el contenido de pago tras el login) aparece sin recargar
     await pg.goto(url + '#/biblioteca'); await pg.waitForTimeout(200);
     const antes = await pg.locator('.tarjeta-patron').count();

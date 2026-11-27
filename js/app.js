@@ -222,7 +222,7 @@
       $app.innerHTML = '<section class="vacio tarjeta"><h1>Patrón no encontrado</h1><a class="boton" href="#/biblioteca">Volver a la Biblioteca</a></section>';
       return;
     }
-    est = { p: p, seed: nuevaSemilla(), escenario: 'funciona', paso: 4, dibujo: true, nVelas: null, timer: null, meta: null };
+    est = { p: p, seed: nuevaSemilla(), escenario: 'funciona', paso: 4, dibujo: true, nVelas: null, timer: null, meta: null, zoom: null, expandido: false };
     est.ej = TE.ejemplo(p, est.seed, { escenario: est.escenario });
 
     var sec = seccion(p.seccion);
@@ -239,6 +239,7 @@
       '<span class="chip">' + velasTxt(p) + '</span><span class="chip">Fuerza ' + esc(p.fuerza) + '</span></div></header>' +
 
       '<section class="tarjeta det-grafico" id="det-grafico" aria-label="Gráfico de ejemplo">' +
+      barraZoom('d', true) +
       '<div class="lienzo" id="lienzo"></div>' +
       '<p class="paso-texto" id="paso-texto" aria-live="polite"></p>' +
       '<p class="rr-texto" id="rr-texto" hidden></p>' +
@@ -283,16 +284,23 @@
     document.getElementById('b-estudiado').onclick = function () {
       S.marcarEstudiado(p.id, !S.esEstudiado(p.id)); controles();
     };
-    var lz = document.getElementById('lienzo');
-    lz.addEventListener('pointermove', tooltip);
-    lz.addEventListener('pointerdown', tooltip);
-    lz.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') ocultarTip(); });
+    est.zm = zoomable(document.getElementById('lienzo'), {
+      n: function () { return est.ej.candles.length; },
+      ventana: function () { return est.zoom; },
+      fijar: function (v) { est.zoom = v; },
+      pintar: function () { pintar(); },
+      // «+» acerca a la zona del patrón y su confirmación
+      centro: function () { return (est.ej.patron[0] + Math.min(est.ej.candles.length - 1, est.ej.iConfirmacion + 2)) / 2; },
+      tooltip: tooltip, ocultarTip: ocultarTip
+    });
+    conectarBotonesZoom('d', est.zm);
+    document.getElementById('d-zexp').onclick = alternarExpandido;
     pintar(); controles(); checklist();
   }
 
   function regenerar() {
     est.ej = TE.ejemplo(est.p, est.seed, { escenario: est.escenario });
-    est.paso = 4; est.nVelas = null;
+    est.paso = 4; est.nVelas = null; est.zoom = null;
     pintar(); controles(); checklist();
   }
 
@@ -305,7 +313,8 @@
     var lz = document.getElementById('lienzo');
     if (!lz || !est) return;
     var w = Math.max(280, Math.round(lz.clientWidth || 360));
-    var o = { ancho: w, ocultarDibujo: !est.dibujo };
+    var o = { ancho: w, ocultarDibujo: !est.dibujo, ventana: est.zoom };
+    if (est.expandido) o.alto = Math.max(240, window.innerHeight - (window.innerWidth < 640 ? 330 : 210));
     if (est.nVelas != null) { o.nVelas = est.nVelas; o.animarDesde = est.nVelas - 1; }
     else o.paso = est.paso;
     if (animarPaso) o.animarPaso = est.paso;
@@ -423,6 +432,151 @@
   });
   window.addEventListener('scroll', ocultarTip, { passive: true });
 
+  // ---------- zoom de los gráficos ----------
+  // Pellizco con dos dedos = zoom alrededor de los dedos; un dedo (con zoom) = desplazar en horizontal
+  // (el desplazamiento vertical sigue siendo de la página: touch-action pan-y); Ctrl + rueda o pellizco
+  // del trackpad = zoom; con el ratón se arrastra. La escala de precios se ajusta a lo visible (chart.js).
+  var tactil = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  // íconos SVG propios (algunos caracteres como ⟲ o ⛶ no existen en las fuentes de Android)
+  var ICONOS = {
+    menos: 'M5 12h14', mas: 'M12 5v14M5 12h14', reset: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4',
+    expandir: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', salir: 'M6 6l12 12M18 6L6 18'
+  };
+  function icono(n) {
+    return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="' + ICONOS[n] +
+      '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function barraZoom(pref, conExpandir) {
+    return '<div class="zoom-barra"><span class="pista">' + (tactil ? 'Pellizca con dos dedos para hacer zoom' : 'Ctrl + rueda (o pellizco del trackpad) para hacer zoom · arrastra para moverte') + '</span>' +
+      '<div class="zoom-botones" role="group" aria-label="Zoom del gráfico">' +
+      '<button class="boton" id="' + pref + '-zmenos" type="button" aria-label="Alejar" title="Alejar">' + icono('menos') + '</button>' +
+      '<button class="boton" id="' + pref + '-zmas" type="button" aria-label="Acercar al patrón" title="Acercar al patrón">' + icono('mas') + '</button>' +
+      '<button class="boton" id="' + pref + '-zreset" type="button" aria-label="Ver todo el gráfico" title="Ver todo el gráfico">' + icono('reset') + '</button>' +
+      (conExpandir ? '<button class="boton" id="' + pref + '-zexp" type="button" aria-label="Pantalla completa" title="Pantalla completa">' + icono('expandir') + '</button>' : '') +
+      '</div></div>';
+  }
+  // api: { n(), ventana(), fijar(v), pintar(), centro(), tooltip(e), ocultarTip() }
+  function zoomable(lz, api) {
+    var pts = {}, gesto = null, raf = 0;
+    function geo() {
+      var svg = lz.querySelector('svg');
+      if (!svg) return null;
+      var r = svg.getBoundingClientRect();
+      return { r: r, k: r.width / Number(svg.getAttribute('data-w')), x0: Number(svg.getAttribute('data-x0')), dx: Number(svg.getAttribute('data-dx')),
+        X0: Number(svg.getAttribute('data-px0')), X1: Number(svg.getAttribute('data-px1')) };
+    }
+    function actual() { return api.ventana() || [0, api.n() - 1]; }
+    // ventana válida: al menos 12 velas; si abarca todo, sin zoom (null)
+    function limitar(a, b) {
+      var max = api.n() - 1, min = Math.min(12, max), span = Math.max(min, Math.min(max, b - a));
+      if (span >= max - 0.01) return null;
+      var c = (a + b) / 2;
+      a = c - span / 2; b = c + span / 2;
+      if (a < 0) { b -= a; a = 0; }
+      if (b > max) { a -= b - max; b = max; }
+      return [a, b];
+    }
+    function fijar(v) {
+      api.fijar(v);
+      if (!raf) raf = requestAnimationFrame(function () { raf = 0; api.pintar(); });
+    }
+    function xsDe(clientX, G) { return (clientX - G.r.left) / G.k; }
+    function idxDe(xs, G) { return (xs - G.x0) / G.dx; }
+    // zoom manteniendo la vela idx bajo la posición xs (coordenadas del SVG)
+    function zoomEn(span, idx, xs, G) {
+      var slot2 = (G.X1 - G.X0) / (span + 2);
+      var a = idx + 1 - (xs - G.X0) / slot2;
+      fijar(limitar(a, a + span));
+    }
+    function lista() { return Object.keys(pts).map(function (k) { return pts[k]; }); }
+    function dist(p) { return Math.max(20, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)); }
+
+    lz.addEventListener('pointerdown', function (e) {
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var p = lista(), G = geo();
+      if (!G) return;
+      if (p.length >= 2) {
+        var v = actual();
+        gesto = { tipo: 'pinza', d: dist(p), span: v[1] - v[0], idx: idxDe(xsDe((p[0].x + p[1].x) / 2, G), G) };
+        api.ocultarTip();
+      } else {
+        gesto = { tipo: 'toque', x: e.clientX, v: actual(), movido: false };
+        if (e.pointerType === 'mouse' && api.ventana()) { try { lz.setPointerCapture(e.pointerId); } catch (er) { /* sin captura */ } }
+        api.tooltip(e);
+      }
+    });
+    lz.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) { if (e.pointerType === 'mouse') api.tooltip(e); return; }   // ratón sin pulsar: tooltip
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var p = lista(), G = geo();
+      if (!G || !gesto) return;
+      if (gesto.tipo === 'pinza' && p.length >= 2) {
+        zoomEn(gesto.span * gesto.d / dist(p), gesto.idx, xsDe((p[0].x + p[1].x) / 2, G), G);
+      } else if (gesto.tipo === 'toque') {
+        var dxp = e.clientX - gesto.x;
+        if (!gesto.movido && Math.abs(dxp) > 6 && api.ventana()) { gesto.movido = true; api.ocultarTip(); }
+        if (gesto.movido) {
+          var dIdx = -(dxp / G.k) / G.dx;
+          fijar(limitar(gesto.v[0] + dIdx, gesto.v[1] + dIdx));
+        } else api.tooltip(e);
+      }
+    });
+    function soltar(e) {
+      delete pts[e.pointerId];
+      var p = lista();
+      if (p.length === 1) gesto = { tipo: 'toque', x: p[0].x, v: actual(), movido: true };   // tras pellizcar, el dedo que queda desplaza
+      else if (!p.length) gesto = null;
+    }
+    lz.addEventListener('pointerup', soltar);
+    lz.addEventListener('pointercancel', soltar);
+    lz.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !lista().length) api.ocultarTip(); });
+    lz.addEventListener('wheel', function (e) {
+      if (!e.ctrlKey) return;   // la rueda normal desplaza la página
+      e.preventDefault();
+      var G = geo();
+      if (!G) return;
+      var xs = xsDe(e.clientX, G), v = actual();
+      zoomEn((v[1] - v[0]) * Math.exp(e.deltaY * 0.004), idxDe(xs, G), xs, G);   // ~×1,5 por golpe de rueda
+    }, { passive: false });
+    return {
+      acercar: function (f) {
+        var v = api.ventana(), max = api.n() - 1;
+        var centro = v ? (v[0] + v[1]) / 2 : api.centro(), span = (v ? v[1] - v[0] : max) / f;
+        fijar(limitar(centro - span / 2, centro + span / 2));
+      },
+      reset: function () { fijar(null); }
+    };
+  }
+  function conectarBotonesZoom(pref, zm) {
+    document.getElementById(pref + '-zmas').onclick = function () { zm.acercar(1.6); };
+    document.getElementById(pref + '-zmenos').onclick = function () { zm.acercar(1 / 1.6); };
+    document.getElementById(pref + '-zreset').onclick = function () { zm.reset(); };
+  }
+
+  // pantalla completa del gráfico del detalle (clase CSS + Fullscreen API si existe, p. ej. en Android)
+  function alternarExpandido() {
+    var sec = document.getElementById('det-grafico');
+    if (!sec || !est) return;
+    est.expandido = !est.expandido;
+    sec.classList.toggle('expandido', est.expandido);
+    document.body.classList.toggle('con-grafico-expandido', est.expandido);
+    var b = document.getElementById('d-zexp');
+    if (b) {
+      b.innerHTML = icono(est.expandido ? 'salir' : 'expandir');
+      b.setAttribute('aria-label', est.expandido ? 'Salir de pantalla completa' : 'Pantalla completa');
+      b.title = b.getAttribute('aria-label');
+    }
+    try {
+      if (est.expandido && sec.requestFullscreen && !document.fullscreenElement) sec.requestFullscreen().catch(function () { /* sin API: queda la clase */ });
+      if (!est.expandido && document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    } catch (er) { /* navegador sin Fullscreen API */ }
+    pintar();
+  }
+  document.addEventListener('fullscreenchange', function () {
+    if (!document.fullscreenElement && est && est.expandido) alternarExpandido();   // salió con «atrás» o Esc
+    else if (est) setTimeout(pintar, 60);
+  });
+
   // ---------- teclado y tamaño ----------
   document.addEventListener('keydown', function (e) {
     if (vistaActual !== 'patron' || !est) return;
@@ -430,12 +584,17 @@
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.key === 'ArrowLeft') { irPaso(pasoVisible() - 1); e.preventDefault(); }
     if (e.key === 'ArrowRight') { irPaso(est.nVelas != null ? pasoVisible() : est.paso + 1); e.preventDefault(); }
+    if (est.zm && (e.key === '+' || e.key === '=')) { est.zm.acercar(1.6); e.preventDefault(); }
+    if (est.zm && e.key === '-') { est.zm.acercar(1 / 1.6); e.preventDefault(); }
+    if (est.zm && e.key === '0') { est.zm.reset(); e.preventDefault(); }
+    if (e.key === 'Escape' && est.expandido) { alternarExpandido(); e.preventDefault(); }
   });
   var tRes = null, anchoPrevio = window.innerWidth;
   window.addEventListener('resize', function () {
     clearTimeout(tRes);
     tRes = setTimeout(function () {
-      if (window.innerWidth !== anchoPrevio) {
+      if (vistaActual === 'patron' && est && est.expandido) pintar();   // en pantalla completa también cuenta el alto
+      else if (window.innerWidth !== anchoPrevio) {
         if (vistaActual === 'patron') pintar();
         if (vistaActual === 'practica' && TE.practica.redimensionar) TE.practica.redimensionar();
       }
@@ -457,6 +616,8 @@
     var v = partes[0] || 'ruta';
     if (vistaActual === 'biblioteca') scrollBiblio = window.scrollY;
     detener(); ocultarTip();
+    document.body.classList.remove('con-grafico-expandido');
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); } catch (er) { /* sin API */ }
     if (v !== 'patron') est = null;
     marcarPestana(v === 'patron' ? 'biblioteca' : v);
     try {
@@ -475,7 +636,7 @@
     window.scrollTo(0, volverABiblio ? scrollBiblio : 0);
   }
 
-  TE.ui = { esc: esc, sesgoTxt: sesgoTxt, tarjeta: tarjeta, mini: mini };
+  TE.ui = { esc: esc, sesgoTxt: sesgoTxt, tarjeta: tarjeta, mini: mini, barraZoom: barraZoom, zoomable: zoomable, conectarBotonesZoom: conectarBotonesZoom };
 
   // Si se registran patrones o secciones después de la carga (p. ej. contenido de pago tras el login),
   // vuelve a dibujar la vista actual sin mover el scroll.

@@ -198,6 +198,10 @@ lista.forEach(p => {
         try {
           [1, 2, 3, 4].forEach(k => TE.chartSVG(ej, { paso: k, ancho: 390 }));
           TE.chartSVG(ej, { mini: true, sesgo: p.sesgo });
+          // zoom: con una ventana de 15 velas se dibujan solo esas (± 1 en cada borde)
+          const zsvg = TE.chartSVG(ej, { ancho: 390, ventana: [5, 20] });
+          const nz = (zsvg.match(/class="te-vela[" ]/g) || []).length;
+          if (nz < 14 || nz > 18 || !/data-zoom="1"/.test(zsvg)) fallos.push(`[${esc} #${s}] zoom: ${nz} velas dibujadas con una ventana de 15`);
           TE.chartSVG(pr, { ocultarDibujo: true });
         } catch (e) { fallos.push(`[${esc} #${s}] chartSVG lanzó: ${e.message}`); }
       }

@@ -100,6 +100,7 @@
   function htmlPregunta(esc) {
     var q = st.q, p = q.p;
     var h = '<section class="tarjeta pregunta">' +
+      TE.ui.barraZoom('p', false) +
       '<div class="lienzo" id="p-lienzo"></div>' +
       '<p class="nota-grafico sec">' + (q.revelada ? 'Así continuó este ejemplo, con el patrón dibujado.' : 'Sin dibujo: el gráfico termina justo después del patrón, en el borde derecho.') + '</p>' +
       '<h2>1. ¿Qué patrón es?</h2><div class="opciones">';
@@ -176,14 +177,38 @@
     $raiz.innerHTML = h;
     document.getElementById('practica').addEventListener('click', clic);
     pintarGrafico();
+    var lz = document.getElementById('p-lienzo');
+    if (lz && st.q) {
+      var zm = TE.ui.zoomable(lz, {
+        n: function () { return ejActual().candles.length; },
+        ventana: function () { return st.q.zoom; },
+        fijar: function (v) { st.q.zoom = v; },
+        pintar: function () { st.q.animar = false; pintarGrafico(); },
+        centro: function () { var ej = ejActual(); return (ej.patron[0] + ej.patron[1]) / 2; },
+        tooltip: function () {}, ocultarTip: function () {}
+      });
+      TE.ui.conectarBotonesZoom('p', zm);
+    }
+  }
+
+  // ejemplo de la pregunta (sin resultado hasta que se responde); al revelar cambia y el zoom se reinicia
+  function ejActual() {
+    var q = st.q;
+    if (!q.ej || q.ejRevelada !== q.revelada) {
+      q.ej = TE.ejemplo(q.p, q.seed, { escenario: 'funciona', conResultado: q.revelada });
+      q.ejRevelada = q.revelada; q.zoom = null; q.animar = q.revelada;
+    }
+    return q.ej;
   }
 
   function pintarGrafico() {
     var lz = document.getElementById('p-lienzo');
     if (!lz || !st.q) return;
     var q = st.q, w = Math.max(280, Math.round(lz.clientWidth || 360));
-    var ej = TE.ejemplo(q.p, q.seed, { escenario: 'funciona', conResultado: q.revelada });
-    lz.innerHTML = TE.chartSVG(ej, q.revelada ? { ancho: w, animarDesde: ej.corte, animarPaso: 2 } : { ancho: w, ocultarDibujo: true });
+    var ej = ejActual();
+    var o = q.revelada ? { ancho: w, ventana: q.zoom } : { ancho: w, ocultarDibujo: true, ventana: q.zoom };
+    if (q.revelada && q.animar) { o.animarDesde = ej.corte; o.animarPaso = 2; q.animar = false; }
+    lz.innerHTML = TE.chartSVG(ej, o);
   }
 
   function clic(e) {
