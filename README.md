@@ -7,11 +7,15 @@ Cada patrón tiene un gráfico de velas de ejemplo con el patrón dibujado (lín
 
 ## Cómo abrirlo
 - **En local:** doble clic en `index.html`. No necesita servidor ni instalación.
-- **En línea:** https://metapro-art.github.io/tradingestudio/
+- **En línea (versión pública antigua, congelada):** https://metapro-art.github.io/tradingestudio/ — el contenido nuevo NO se publica ahí (repo privado `Metapro-art/tradingestudio-privado`).
+- **En el celular, en la misma wifi:** `npx serve -l 3000` en esta carpeta y abre `http://<IP-del-PC>:3000`.
 - **Como app en Android:** abre la URL en Chrome y toca **«Instalar app»** (arriba a la derecha) o, desde el menú ⋮, «Agregar a pantalla principal». Se abre a pantalla completa y funciona sin conexión.
 
 ## Qué incluye
-- **49 patrones** en 6 secciones: primeras señales, señales de dos velas, secuencias de velas, reversiones, continuaciones y niveles/rupturas.
+- **54 patrones** en 7 secciones: primeras señales, señales de dos velas, secuencias de velas, reversiones, continuaciones, niveles/rupturas y velas con mejor estadística.
+- **Lo que dicen los datos:** en los patrones medidos por T. Bulkowski (thepatternsite.com, acciones de EE. UU.), su frecuencia o su puesto en desempeño y en fallos, con la aclaración de qué significa.
+- **R:R en cada ejemplo:** entrada, stop y objetivo dibujados en el paso 3, con la relación riesgo/beneficio calculada sobre el gráfico visible.
+- **Orden por robustez** en la Biblioteca: primero los patrones con mejor dato.
 - **Ruta de aprendizaje:** las 6 secciones en orden, con progreso patrón a patrón.
 - **Biblioteca:** tarjetas con miniatura, tipo y sesgo; buscador en español o inglés («hammer» encuentra Martillo) y filtros por sección, tipo, sesgo y nº de velas.
 - **Detalle de cada patrón:** gráfico paso a paso (◀ ▶ o teclas ← →), reproducción vela a vela, escenario «Funciona / Falla», otro ejemplo, tooltip con apertura/máximo/mínimo/cierre, checklist de reglas comprobado sobre el ejemplo y patrones relacionados.

@@ -15,10 +15,14 @@
     return a;
   }
 
+  // solo entran al quiz las secciones con práctica (las de contexto y herramientas no)
+  function enQuiz(q) { return TE.seccionesPractica().indexOf(q.seccion) >= 0; }
+  function delQuiz() { return TE.ordenados().filter(enQuiz); }
+
   // 3 distractores parecidos: primero gemelos/opuestos (relacionados), luego misma sección, luego mismo nº de velas
   function opcionesPara(p, rnd) {
-    var otros = TE.ordenados().filter(function (q) { return q.id !== p.id; });
-    var rel = (p.relacionados || []).map(TE.porId).filter(Boolean);
+    var otros = delQuiz().filter(function (q) { return q.id !== p.id; });
+    var rel = (p.relacionados || []).map(TE.porId).filter(function (q) { return q && enQuiz(q); });
     var fuera = function (q) { return rel.indexOf(q) < 0; };
     var pool = barajar(rel, rnd)
       .concat(barajar(otros.filter(function (q) { return q.seccion === p.seccion && fuera(q); }), rnd))
@@ -32,7 +36,7 @@
   // Reto diario: mismas 5 preguntas todo el día (semilla = AAAAMMDD)
   function preguntasReto(fecha) {
     var rng = TE.gen.crearRng(fecha);
-    return barajar(TE.ordenados(), rng.next).slice(0, PREGUNTAS_RETO).map(function (p, k) { return { id: p.id, seed: fecha * 10 + k }; });
+    return barajar(delQuiz(), rng.next).slice(0, PREGUNTAS_RETO).map(function (p, k) { return { id: p.id, seed: fecha * 10 + k }; });
   }
 
   function crearPregunta(id, seed, rnd) {
@@ -51,11 +55,11 @@
     }
     var pool;
     if (st.modo === 'errores') {
-      pool = Object.keys(S.errores()).map(TE.porId).filter(Boolean);
+      pool = Object.keys(S.errores()).map(TE.porId).filter(function (p) { return p && enQuiz(p); });
       if (!pool.length) { st.modo = 'libre'; return siguiente(); }
     } else {
-      pool = TE.ordenados().filter(function (p) { return st.secciones.indexOf(p.seccion) >= 0; });
-      if (!pool.length) pool = TE.ordenados();
+      pool = delQuiz().filter(function (p) { return st.secciones.indexOf(p.seccion) >= 0; });
+      if (!pool.length) pool = delQuiz();
     }
     var p = pool[Math.floor(Math.random() * pool.length)];
     if (st.q && pool.length > 1 && p === st.q.p) p = pool[(pool.indexOf(p) + 1) % pool.length];
@@ -160,7 +164,7 @@
       '<button data-modo="reto" class="' + (st.modo === 'reto' ? 'activo' : '') + '">Reto diario</button></div>' +
       htmlMarcador(esc);
     if (st.modo === 'libre') {
-      h += '<div class="chips-sec" role="group" aria-label="Secciones">' + TE.secciones.map(function (s) {
+      h += '<div class="chips-sec" role="group" aria-label="Secciones">' + TE.secciones.filter(function (s) { return s.practica !== false; }).map(function (s) {
         var on = st.secciones.indexOf(s.n) >= 0;
         return '<button class="chip-sel' + (on ? ' on' : '') + '" data-sec="' + s.n + '" aria-pressed="' + on + '">' + s.n + '. ' + esc(s.titulo) + '</button>';
       }).join('') + '</div>';
@@ -206,7 +210,7 @@
       var n = Number(b.getAttribute('data-sec')), i = st.secciones.indexOf(n);
       if (i >= 0) { if (st.secciones.length > 1) st.secciones.splice(i, 1); } else st.secciones.push(n);
       st.secciones.sort();
-      S.setPref('practica:secciones', st.secciones);
+      S.setPref('practica:secciones2', st.secciones);
       if (st.q && !st.q.revelada && st.q.r1 == null && st.q.r2 == null && st.secciones.indexOf(st.q.p.seccion) < 0) siguiente();
       render();
     }
@@ -216,8 +220,12 @@
     montar: function ($el) {
       $raiz = $el;
       if (!st) {
-        st = { modo: 'libre', secciones: TE.storage.pref('practica:secciones', [1, 2, 3, 4, 5, 6]), sesion: { aciertos: 0, preguntas: 0 }, racha: 0, fecha: fechaHoy(), q: null };
+        // clave nueva: así las secciones añadidas (7, 8) entran seleccionadas por defecto
+        st = { modo: 'libre', secciones: TE.storage.pref('practica:secciones2', TE.seccionesPractica()), sesion: { aciertos: 0, preguntas: 0 }, racha: 0, fecha: fechaHoy(), q: null };
       }
+      // si llegan secciones o patrones nuevos (refrescar), descarta las que ya no existen
+      st.secciones = st.secciones.filter(function (n) { return TE.seccionesPractica().indexOf(n) >= 0; });
+      if (!st.secciones.length) st.secciones = TE.seccionesPractica();
       if (st.modo === 'reto' && st.fecha !== fechaHoy()) { st.fecha = fechaHoy(); st.q = null; }
       if (!st.q) siguiente();
       render();

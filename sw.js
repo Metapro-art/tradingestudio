@@ -18,6 +18,7 @@ var ARCHIVOS = [
   './js/patterns/s4-reversiones.js',
   './js/patterns/s5-continuaciones.js',
   './js/patterns/s6-niveles-rupturas.js',
+  './js/patterns/s7-velas-top.js',
   './js/storage.js',
   './js/practice.js',
   './js/app.js',

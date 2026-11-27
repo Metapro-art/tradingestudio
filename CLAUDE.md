@@ -44,3 +44,12 @@ Hablar en español, directo y sin relleno.
 - App instalable (PWA): `manifest.webmanifest` + `sw.js` (primero la red, caché como respaldo sin conexión) + íconos en `icons/` (regenerar con `node tests/iconos.js` desde `icons/icon.svg`). `app.js` añade el manifest y registra el SW SOLO por http(s); en file:// no se activa nada. Botón «Instalar app» en la cabecera: en Android siempre visible (usa el diálogo nativo si Chrome lo ofrece; si no, muestra instrucciones), en escritorio solo si el navegador ofrece instalar; se oculta si ya está instalada.
 - **Si añades un archivo a la web, añádelo a `ARCHIVOS` en `sw.js`** (validar.js falla si falta).
 - Pares espejo: el bajista reutiliza el constructor alcista (`sesgo: 'bajista'` o `espejar: true`) y valida con `R.validarComo(ej, validadorAlcista, textosBajistas)`.
+
+## Nuevos patrones (prompt-nuevos-patrones.md) — fases A·B·C·D
+- Numeración 50–75. Cada sección nueva en su archivo IIFE (`s7-velas-top.js`, `s8-formaciones-top.js`, `s9-contexto.js`, `s10-riesgo.js`) que se registra sola con `TE.registrarSeccion({ n, titulo, practica })`; así se podrán servir desde Firebase sin reescribirlos. `TE.app.refrescar()` vuelve a dibujar la vista actual si llegan patrones tarde.
+- Tipos nuevos: `Contexto`, `Herramienta`. Quiz: solo secciones con `practica !== false` (`TE.seccionesPractica()`): entran 7 y 8; 9 y 10 no.
+- Campo `datos` (caja «Lo que dicen los datos», fuente y aclaración fijas en `app.js`): `{ tipo: 'vela', pct, resultado, top }`, `{ tipo: 'formacion', rankings: [{ puesto, de, fallos, sentido }], nota }` o `{ tipo: 'enlace', id, texto }`. **Solo datos del prompt**: `tests/validar.js` tiene la tabla `DATOS` y falla si un patrón trae un dato que no está ahí o no coincide.
+- R:R: las plantillas añaden la anotación `rr` (paso 3) con entrada = cierre de confirmación/ruptura, stop = invalidación y objetivo; `ej.precioEntrada`. En velas solo si hubo confirmación (funciona); en formaciones en ambos escenarios. El detalle muestra «Entrada · Stop · Objetivo → R:R 1 : x».
+- Biblioteca: «Ordenar: Ruta · Robustez (desempeño | menos fallos)»; en robustez, velas por puesto en el top 10 y formaciones por puesto o por fallos, con fuente y aclaración visibles.
+- `ejemploVelas` acepta `patronDespues: true` (el patrón se construye tras el contexto y recibe `ctx.ultima`, p. ej. para medir un gap contra la vela previa).
+- Estado: Fase A ✓ (datos en los existentes, R:R global, sección 7, orden por robustez). Pendiente: B (sección 8), C (motor EMA/volumen/RSI + sección 9), D (sección 10).

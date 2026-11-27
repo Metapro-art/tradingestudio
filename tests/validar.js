@@ -92,34 +92,81 @@ function revisarEjemplo(p, ej, esc, err) {
     }
   });
   if ((ej.pasoDeVela || []).length !== N) err('pasoDeVela no cubre todas las velas');
+  // 9. R:R: caja en el paso 3 con entrada = cierre de confirmación, stop = invalidación y objetivo
+  const cajas = (ej.annotations || []).filter(a => a.tipo === 'rr');
+  const debe = esc === 'funciona' || (ej.tipoEjemplo === 'formacion' && !!ej.ruptura);
+  if (debe && cajas.length !== 1) err(`la caja R:R debería aparecer una vez (hay ${cajas.length})`);
+  if (!debe && cajas.length) err('caja R:R sin entrada (no hubo confirmación)');
+  cajas.forEach(a => {
+    if (a.paso !== 3) err('la caja R:R no está en el paso 3');
+    if (!(a.hasta >= a.i && a.hasta < N)) err('la caja R:R se sale del gráfico');
+    if (Math.abs(a.entrada - c[a.i].c) > 0.006 || Math.abs(a.entrada - ej.precioEntrada) > 0.006) err('la entrada del R:R no es el cierre de confirmación');
+    if (Math.abs(a.stop - ej.precioInvalidacion) > 0.006) err('el stop del R:R no es la invalidación');
+    if (Math.abs(a.objetivo - ej.precioObjetivo) > 0.006) err('el objetivo del R:R no es el del ejemplo');
+    if (!((a.objetivo - a.entrada) * (a.entrada - a.stop) > 0)) err('objetivo y stop no quedan a lados opuestos de la entrada');
+  });
 }
 
 let totalFallos = 0, totalEjemplos = 0, avisos = [];
 const lista = TE.ordenados().filter(p => !SOLO || p.id === SOLO);
 
-// catálogo completo: 49 patrones, orden único y recuento por sección (7, 13, 10, 6, 9, 4)
-const completo = TE.patterns.length === 49;
+// catálogo: orden único y recuento por sección. Las secciones 7–10 llegan por fases (prompt-nuevos-patrones.md).
+const ESPERADO = { 1: 7, 2: 13, 3: 10, 4: 6, 5: 9, 6: 4, 7: 5, 8: 8, 9: 11, 10: 2 };
+const PLANIFICADOS = ['three-line-strike-alcista', 'three-line-strike-bajista', 'bebe-abandonado-alcista', 'bebe-abandonado-bajista', 'dos-velas-negras-gap',
+  'bump-and-run-fondo', 'bump-and-run-techo', 'taza-con-asa', 'fondo-redondeado', 'rectangulo-alcista', 'rectangulo-bajista', 'doble-piso-variantes', 'doble-techo-variantes',
+  'estructura-mercado', 'bos-choch', 'filtro-media-200', 'pullback-media', 'ruptura-retesteo', 'falsa-ruptura', 'volumen-ruptura', 'divergencia-rsi', 'fibonacci-retroceso',
+  'multi-temporalidad', 'confluencia', 'calculadora-posicion', 'simulador-expectativa'];
+// Datos de Bulkowski: SOLO los de prompt-nuevos-patrones.md. [puesto, de, fallos|null] en formaciones.
+const DATOS = {
+  'martillo-invertido': { tipo: 'vela', pct: 65 }, 'tres-cuervos-negros': { tipo: 'vela', pct: 78, top: 3 }, 'estrella-tarde': { tipo: 'vela', pct: 72, top: 4 },
+  'tasuki-gap-alcista': { tipo: 'vela', pct: 57, top: 5 }, 'three-line-strike-alcista': { tipo: 'vela', pct: 84, top: 1 }, 'three-line-strike-bajista': { tipo: 'vela', pct: 65, top: 2 },
+  'bebe-abandonado-alcista': { tipo: 'vela', pct: 70, top: 8 }, 'dos-velas-negras-gap': { tipo: 'vela', pct: 68, top: 9 },
+  'hch': { tipo: 'formacion', r: [[9, 36, 10]] }, 'hch-invertido': { tipo: 'formacion', r: [[13, 39, 10]] },
+  'triple-piso': { tipo: 'formacion', r: [[12, 39, 16]] }, 'triple-techo': { tipo: 'formacion', r: [[24, 36, 23]] },
+  'triangulo-ascendente': { tipo: 'formacion', r: [[16, 39, 27]] }, 'triangulo-descendente': { tipo: 'formacion', r: [[15, 36, 18]] },
+  'triangulo-simetrico': { tipo: 'formacion', r: [[36, 39, null], [34, 36, null]] },
+  'bump-and-run-fondo': { tipo: 'formacion', r: [[1, 39, 6]] }, 'bump-and-run-techo': { tipo: 'formacion', r: [[3, 36, 1]] },
+  'taza-con-asa': { tipo: 'formacion', r: [[3, 39, 2]] }, 'fondo-redondeado': { tipo: 'formacion', r: [[7, 39, 1]] },
+  'rectangulo-alcista': { tipo: 'formacion', r: [[4, 39, 23], [8, 39, 18]] }, 'rectangulo-bajista': { tipo: 'formacion', r: [[14, 36, 20]] },
+  'doble-piso': { tipo: 'enlace' }, 'doble-techo': { tipo: 'enlace' }
+};
+const completo = true;   // los 49 base siempre están: un relacionado inexistente y no planificado es un error
 if (!SOLO) {
   const errCat = [];
-  const ESPERADO = { 1: 7, 2: 13, 3: 10, 4: 6, 5: 9, 6: 4 };
   const claves = new Set(), ids = new Set();
   TE.patterns.forEach(p => {
     const k = p.seccion + '.' + p.orden;
     if (claves.has(k)) errCat.push(`orden repetido ${k}`); claves.add(k);
     if (ids.has(p.id)) errCat.push(`id repetido ${p.id}`); ids.add(p.id);
-    if (!['Reversión', 'Continuación', 'Ruptura', 'Nivel'].includes(p.tipo)) errCat.push(`${p.id}: tipo no válido`);
+    if (!['Reversión', 'Continuación', 'Ruptura', 'Nivel', 'Contexto', 'Herramienta'].includes(p.tipo)) errCat.push(`${p.id}: tipo no válido`);
+    // datos: solo los autorizados y con los valores exactos
+    const esp = DATOS[p.id];
+    if (p.datos && !esp) errCat.push(`${p.id}: tiene datos que no están en prompt-nuevos-patrones.md`);
+    if (esp && !p.datos) errCat.push(`${p.id}: le falta su dato`);
+    if (p.datos && esp) {
+      const d = p.datos;
+      if (d.tipo !== esp.tipo) errCat.push(`${p.id}: tipo de dato distinto`);
+      if (esp.tipo === 'vela' && (d.pct !== esp.pct || (d.top || null) !== (esp.top || null))) errCat.push(`${p.id}: % o puesto del top 10 no coinciden`);
+      if (esp.tipo === 'formacion') {
+        const r = (d.rankings || []).map(x => [x.puesto, x.de, x.fallos == null ? null : x.fallos]);
+        if (JSON.stringify(r) !== JSON.stringify(esp.r)) errCat.push(`${p.id}: puestos no coinciden (${JSON.stringify(r)})`);
+      }
+      if (esp.tipo === 'enlace' && !PLANIFICADOS.includes(d.id) && !TE.porId(d.id)) errCat.push(`${p.id}: enlace a «${d.id}», que no existe`);
+    }
     if (!['alcista', 'bajista', 'neutral'].includes(p.sesgo)) errCat.push(`${p.id}: sesgo no válido`);
     if (!['baja', 'media', 'alta'].includes(p.fuerza)) errCat.push(`${p.id}: fuerza no válida`);
     if (!['↑', '↓', '↔'].includes(p.direccion && p.direccion.flecha)) errCat.push(`${p.id}: flecha no válida`);
   });
-  if (completo) {
-    Object.keys(ESPERADO).forEach(s => {
-      const n = TE.patterns.filter(p => p.seccion === Number(s)).length;
-      if (n !== ESPERADO[s]) errCat.push(`sección ${s}: ${n} patrones (se esperaban ${ESPERADO[s]})`);
-    });
-  }
+  const secciones = [...new Set(TE.patterns.map(p => p.seccion))].sort((a, b) => a - b);
+  secciones.forEach(s => {
+    const n = TE.patterns.filter(p => p.seccion === s).length;
+    if (n !== ESPERADO[s]) errCat.push(`sección ${s}: ${n} patrones (se esperaban ${ESPERADO[s]})`);
+    if (!TE.secciones.some(x => x.n === s)) errCat.push(`sección ${s}: no está registrada en TE.secciones`);
+  });
+  [1, 2, 3, 4, 5, 6].forEach(s => { if (!secciones.includes(s)) errCat.push(`falta la sección base ${s}`); });
+  const conDato = TE.patterns.filter(p => p.datos).length;
   if (errCat.length) { console.log('✗ Catálogo:\n    ' + errCat.join('\n    ')); totalFallos += errCat.length; }
-  else console.log(`✓ Catálogo: ${TE.patterns.length} patrones, órdenes e ids únicos${completo ? ', recuento por sección correcto' : ''}`);
+  else console.log(`✓ Catálogo: ${TE.patterns.length} patrones en ${secciones.length} secciones (${secciones.join(', ')}), recuento correcto; ${conDato} con dato de Bulkowski, todos coinciden con el prompt`);
 }
 const t0 = Date.now();
 
@@ -130,7 +177,8 @@ lista.forEach(p => {
   if (!Array.isArray(p.pasos) || p.pasos.length !== 4) fallos.push('pasos debe tener 4 elementos');
   (p.relacionados || []).forEach(id => {
     if (TE.porId(id)) return;
-    if (completo) fallos.push(`relacionado «${id}» no existe`); else avisos.push(`${p.id}: relacionado «${id}» aún no existe`);
+    if (PLANIFICADOS.includes(id)) avisos.push(`${p.id}: relacionado «${id}» llega en otra fase`);
+    else fallos.push(`relacionado «${id}» no existe`);
   });
   let intentos = 0;
   for (const esc of ['funciona', 'falla']) {
@@ -203,6 +251,6 @@ if (!SOLO && TE.practica && TE.practica._opcionesPara) {
   else console.log('✓ Práctica: 4 opciones distintas para cada patrón; reto diario de 5 patrones, igual todo el día y distinto cada día');
 }
 
-console.log(`\nPatrones: ${lista.length}${SOLO ? '' : ' / 49'} · ejemplos revisados: ${totalEjemplos} · fallos: ${totalFallos} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`\nPatrones: ${lista.length}${SOLO ? '' : ' / 75'} · ejemplos revisados: ${totalEjemplos} · fallos: ${totalFallos} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 if (avisos.length) console.log(`Avisos (${avisos.length}): ${[...new Set(avisos)].slice(0, 6).join(' · ')}${avisos.length > 6 ? ' …' : ''}`);
 process.exit(totalFallos ? 1 : 0);

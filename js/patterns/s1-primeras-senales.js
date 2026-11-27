@@ -2,6 +2,7 @@
 (function (TE) {
   'use strict';
 
+  // practica: false -> la sección no entra al quiz (contexto y herramientas)
   TE.secciones = [
     { n: 1, titulo: 'Primeras señales' },
     { n: 2, titulo: 'Señales de dos velas' },
@@ -10,6 +11,13 @@
     { n: 5, titulo: 'Continuaciones' },
     { n: 6, titulo: 'Niveles y rupturas' }
   ];
+  // Las secciones nuevas (s7…s10) se registran solas: así podrán llegar más tarde (p. ej. tras el login)
+  TE.registrarSeccion = function (s) {
+    if (!TE.secciones.some(function (x) { return x.n === s.n; })) TE.secciones.push(s);
+    TE.secciones.sort(function (a, b) { return a.n - b.n; });
+    return s;
+  };
+  TE.seccionesPractica = function () { return TE.secciones.filter(function (s) { return s.practica !== false; }).map(function (s) { return s.n; }); };
   TE.patterns = TE.patterns || [];
   TE.registrar = function (p) { TE.patterns.push(p); return p; };
   TE.porId = function (id) {
@@ -209,6 +217,7 @@
   // ---------------------------------------------------------------- 3. Martillo Invertido
   TE.registrar({
     id: 'martillo-invertido', seccion: 1, orden: 3,
+    datos: { tipo: 'vela', pct: 65, resultado: 'Continuación bajista', nota: 'Es decir: la mayoría de las veces NO giró al alza. Sin confirmación no vale.' },
     nombre: 'Martillo Invertido', nombreEn: 'Inverted Hammer',
     tipo: 'Reversión', sesgo: 'alcista', velas: 1, fuerza: 'baja',
     resumen: 'Cuerpo pequeño abajo y mecha superior larga tras una caída. Solo vale si se confirma.',
@@ -226,7 +235,7 @@
     objetivo: 'Sin objetivo medido: la resistencia más cercana o una relación 2:1 sobre el riesgo.',
     direccion: { flecha: '↑', texto: 'Puede girar al alza, pero solo si la vela siguiente confirma con un cierre alcista sobre su cuerpo.' },
     errores: [
-      'Tomarlo como señal de compra sin esperar la confirmación',
+      'Comprarlo sin confirmación: en el estudio de Bulkowski siguió cayendo el 65 % de las veces',
       'Confundirlo con la Estrella Fugaz: misma forma, pero tras una subida',
       'Aceptar una mecha superior corta'
     ],

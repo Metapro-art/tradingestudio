@@ -164,7 +164,16 @@
         var bx = al === 'izq' ? cx : al === 'der' ? cx - w : cx - w / 2;
         return { x: clamp(bx, X0 + 1, X1 - w - 1), y: clamp(cy - h / 2, 2, H - h - 2), w: w, h: h };
       }
-      // primera candidata libre de etiquetas y velas; si no hay, libre de etiquetas; si no, la primera
+      function areaSolape(b, lista) {
+        var s = 0;
+        lista.forEach(function (c) {
+          var ox = Math.min(b.x + b.w, c.x + c.w) - Math.max(b.x, c.x), oy = Math.min(b.y + b.h, c.y + c.h) - Math.max(b.y, c.y);
+          if (ox > 0 && oy > 0) s += ox * oy;
+        });
+        return s;
+      }
+      // primera candidata libre de etiquetas y velas; si no hay, libre de etiquetas;
+      // si todas chocan, la que menos tapa otras etiquetas
       function elegir(cands) {
         var pasadas = [cajas.concat(cajasVelas), cajas];
         for (var ps = 0; ps < pasadas.length; ps++) {
@@ -172,8 +181,10 @@
             if (!solapa(cands[c], pasadas[ps])) { cajas.push(cands[c]); return cands[c]; }
           }
         }
-        cajas.push(cands[0]);
-        return cands[0];
+        var mejor = cands[0], minimo = Infinity;
+        cands.forEach(function (cd) { var a = areaSolape(cd, cajas); if (a < minimo) { minimo = a; mejor = cd; } });
+        cajas.push(mejor);
+        return mejor;
       }
       function texto(a, campo) {
         var corta = a[campo + 'Corta'];
@@ -246,7 +257,7 @@
       });
 
       // ----- resto, en orden de prioridad para colocar etiquetas -----
-      var prioridad = { marca: 1, flecha: 2, medida: 3, nivel: 4, linea: 5, zona: 6, resaltar: 7 };
+      var prioridad = { marca: 1, flecha: 2, rr: 3, medida: 4, nivel: 5, linea: 6, zona: 7, resaltar: 8 };
       anots.filter(function (a) { return a.tipo !== 'punto'; })
         .sort(function (a1, a2) { return prioridad[a1.tipo] - prioridad[a2.tipo]; })
         .forEach(function (a) {
@@ -260,14 +271,23 @@
               for (var kk = 0; kk < 5; kk++) {
                 var cy = arr ? base - 10 - HL / 2 - kk * (HL + 3) : base + 10 + HL / 2 + kk * (HL + 3);
                 cs.push(caja(cxm, cy, w, HL, 'centro'));
-                if (kk < 2) { cs.push(caja(cxm - w * 0.35, cy, w, HL, 'centro')); cs.push(caja(cxm + w * 0.35, cy, w, HL, 'centro')); }
+                if (kk < 2) [0.35, -0.35, 0.8, -0.8].forEach(function (f) { cs.push(caja(cxm + w * f, cy, w, HL, 'centro')); });
+              }
+              // último recurso: el lado contrario de la vela
+              var opuesto = arr ? y(vm.l) + 4 : y(vm.h) - 4;
+              for (var ko = 0; ko < 3; ko++) {
+                var cyo = arr ? opuesto + 10 + HL / 2 + ko * (HL + 3) : opuesto - 10 - HL / 2 - ko * (HL + 3);
+                cs.push(caja(cxm, cyo, w, HL, 'centro'));
+                cs.push(caja(cxm + w * 0.6, cyo, w, HL, 'centro'));
+                cs.push(caja(cxm - w * 0.6, cyo, w, HL, 'centro'));
               }
               return cs;
             }, paso);
             if (b) {
-              var yEt = arr ? b.y + HL : b.y;
-              var xEt = clamp(cxm, b.x + 6, b.x + b.w - 6);
-              s = '<line x1="' + n1(cxm) + '" y1="' + n1(base) + '" x2="' + n1(xEt) + '" y2="' + n1(yEt) + '" stroke="' + c + '" stroke-width="1.2" stroke-opacity="0.8"/>';
+              // línea guía desde el extremo de la vela más cercano a la etiqueta
+              var yHi = y(vm.h) - 4, yLo = y(vm.l) + 4, xEt = clamp(cxm, b.x + 6, b.x + b.w - 6);
+              if (b.y >= yLo) s = '<line x1="' + n1(cxm) + '" y1="' + n1(yLo) + '" x2="' + n1(xEt) + '" y2="' + n1(b.y) + '" stroke="' + c + '" stroke-width="1.2" stroke-opacity="0.8"/>';
+              else if (b.y + HL <= yHi) s = '<line x1="' + n1(cxm) + '" y1="' + n1(yHi) + '" x2="' + n1(xEt) + '" y2="' + n1(b.y + HL) + '" stroke="' + c + '" stroke-width="1.2" stroke-opacity="0.8"/>';
             }
           } else if (a.tipo === 'flecha') {
             c = col(a.color);
@@ -282,6 +302,20 @@
               return [caja(fx1, fy1 + sg * HL * 0.95, w, HL, 'centro'), caja(fx1 + 8, fy1, w, HL, 'izq'),
                 caja(fx1 - 8, fy1, w, HL, 'der'), caja(fx1, fy1 + sg * HL * 2, w, HL, 'centro'),
                 caja(fx1, fy1 - sg * HL * 0.95, w, HL, 'centro')];
+            }, paso);
+          } else if (a.tipo === 'rr') {
+            // caja de posición: verde entre entrada y objetivo, roja entre entrada y stop
+            var rx0 = x(a.i) - slot * 0.5, rx1 = x(Math.min(N - 1, a.hasta)) + slot * 0.5, rw2 = rx1 - rx0;
+            var yE = y(a.entrada), yS = y(a.stop), yO = y(a.objetivo);
+            s = '<rect x="' + n1(rx0) + '" y="' + n1(Math.min(yE, yO)) + '" width="' + n1(rw2) + '" height="' + n1(Math.max(1, Math.abs(yO - yE))) +
+              '" fill="' + C.confirmacion + '" fill-opacity="' + C.opZona + '" stroke="' + C.confirmacion + '" stroke-opacity="0.3" stroke-width="1"/>' +
+              '<rect x="' + n1(rx0) + '" y="' + n1(Math.min(yE, yS)) + '" width="' + n1(rw2) + '" height="' + n1(Math.max(1, Math.abs(yS - yE))) +
+              '" fill="' + C.invalidacion + '" fill-opacity="' + C.opZona + '" stroke="' + C.invalidacion + '" stroke-opacity="0.3" stroke-width="1"/>' +
+              '<line x1="' + n1(rx0) + '" y1="' + n1(yE) + '" x2="' + n1(rx1) + '" y2="' + n1(yE) + '" stroke="' + C.punto + '" stroke-opacity="0.75" stroke-width="1.5"/>';
+            var ratio = Math.abs(a.objetivo - a.entrada) / Math.max(1e-9, Math.abs(a.entrada - a.stop));
+            etiqueta('R:R 1 : ' + ratio.toFixed(1).replace('.', ','), C.punto, function (w) {
+              return [caja(rx1 + 4, yE, w, HL, 'izq'), caja(rx0 - 4, yE, w, HL, 'der'), caja(rx0 + rw2 / 2, yE + HL * 0.9, w, HL, 'centro'),
+                caja(rx0 + rw2 / 2, yE - HL * 0.9, w, HL, 'centro'), caja(rx1 + 4, yE + HL * 1.1, w, HL, 'izq'), caja(rx1 + 4, yE - HL * 1.1, w, HL, 'izq')];
             }, paso);
           } else if (a.tipo === 'medida') {
             c = C.medida;
@@ -359,7 +393,7 @@
           if (s) piezas.push({ a: a, s: s });
         });
 
-      var orden = { zona: 0, resaltar: 1, nivel: 2, linea: 3, medida: 4, flecha: 5, punto: 6, marca: 7 };
+      var orden = { rr: -1, zona: 0, resaltar: 1, nivel: 2, linea: 3, medida: 4, flecha: 5, punto: 6, marca: 7 };
       var res = piezas.sort(function (p1, p2) { return orden[p1.a.tipo] - orden[p2.a.tipo]; })
         .map(function (pz) { return grupo(pz.a, pz.s); });
       etiquetas.forEach(function (e) {

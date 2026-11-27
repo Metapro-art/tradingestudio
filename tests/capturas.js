@@ -107,6 +107,11 @@ async function lanzar() {
     if (!encontrados.includes('Martillo')) errores.push(`${w}px: el buscador con «hammer» no encuentra Martillo (${encontrados.join(', ')})`);
     await pg.screenshot({ path: path.join(OUT, `pagina-buscador-${w}.png`) });
     await pg.click('#f-limpiar');
+    await pg.selectOption('#f-orden', 'desempeno'); await pg.waitForTimeout(200);
+    const primero = await pg.locator('#resultados .tarjeta-patron .nombre').first().textContent();
+    if (!/Three Line Strike Alcista/.test(primero)) errores.push(`${w}px: el orden por robustez no empieza por el n.º 1 del top 10 (${primero})`);
+    await pg.screenshot({ path: path.join(OUT, `pagina-robustez-${w}.png`), fullPage: true });
+    await pg.selectOption('#f-orden', ''); await pg.waitForTimeout(100);
     await pg.goto(url + '#/practica'); await pg.waitForTimeout(300);
     await pg.screenshot({ path: path.join(OUT, `pagina-practica-${w}.png`), fullPage: true });
     await pg.locator('[data-r1]').first().click();
@@ -121,6 +126,17 @@ async function lanzar() {
     // reproducir: pulsar ▶ y capturar a mitad de animación
     await pg.click('#b-play'); await pg.waitForTimeout(900);
     await pg.locator('#det-grafico').screenshot({ path: path.join(OUT, `pagina-reproducir-${det}-${w}.png`) });
+    // TE.app.refrescar(): un patrón registrado tarde (como el contenido de pago tras el login) aparece sin recargar
+    await pg.goto(url + '#/biblioteca'); await pg.waitForTimeout(200);
+    const antes = await pg.locator('.tarjeta-patron').count();
+    const despues = await pg.evaluate(() => {
+      const base = TE.porId('martillo');
+      TE.registrarSeccion({ n: 99, titulo: 'Prueba de refresco', practica: false });
+      TE.registrar(Object.assign({}, base, { id: 'prueba-refresco', seccion: 99, orden: 1, nombre: 'Patrón de prueba' }));
+      TE.app.refrescar();
+      return document.querySelectorAll('.tarjeta-patron').length;
+    });
+    if (despues !== antes + 1) errores.push(`${w}px: TE.app.refrescar() no muestra el patrón nuevo (${antes} → ${despues})`);
     await ctx.close();
   }
   await browser.close();

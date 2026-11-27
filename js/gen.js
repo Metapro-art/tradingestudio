@@ -234,6 +234,7 @@
     out.candles = ej.candles.map(function (v) { return { o: m(v.o), h: m(v.l), l: m(v.h), c: m(v.c) }; });
     out.precioObjetivo = m(ej.precioObjetivo);
     out.precioInvalidacion = m(ej.precioInvalidacion);
+    if (ej.precioEntrada != null) out.precioEntrada = m(ej.precioEntrada);
     out.annotations = ej.annotations.map(function (a) {
       var b = {};
       Object.keys(a).forEach(function (k) { b[k] = a[k]; });
@@ -243,6 +244,9 @@
       if (a.pDesde != null) b.pDesde = m(a.pDesde);
       if (a.pHasta != null) b.pHasta = m(a.pHasta);
       if (a.pMin != null) { b.pMin = m(a.pMax); b.pMax = m(a.pMin); }
+      if (a.entrada != null) b.entrada = m(a.entrada);
+      if (a.stop != null) b.stop = m(a.stop);
+      if (a.objetivo != null) b.objetivo = m(a.objetivo);
       if (a.lado) b.lado = a.lado === 'arriba' ? 'abajo' : 'arriba';
       if (a.color === 'alcista') b.color = 'bajista';
       else if (a.color === 'bajista') b.color = 'alcista';
@@ -321,23 +325,33 @@
     var nRes = rng.entero(6, 8);
     var nCtx = G.clamp(rng.entero(30, 38) - n - 1 - nRes, 18, 25);
     var ctx = { P: P, R: R };
-    var pat = cfg.patron(rng, ctx);
-    var gapsRel = pat.gaps || [];
-    var pv = G.redondear(pat.velas, gapsRel);
-    var nv = cfg.niveles(pv, ctx);
-    var lo = minL(pv), hi = maxH(pv);
     var previa = cfg.previa || 'baja';
-    var amp = R * rng.rango(5, 8);
-    var ini = previa === 'baja' ? P + amp : P - amp;
-    var mid = previa === 'baja' ? P + amp * 0.45 : P - amp * 0.45;
-    var nB = 10;
-    var ctxV = G.tramo(rng, ini, mid, nCtx - nB, { vol: R * 0.45, mecha: R * 0.35 })
-      .concat(G.tramo(rng, mid, P, nB, { vol: R * 0.28, mecha: R * 0.3 }));
-    rehilar(ctxV, ini, function (v, k) {
-      if (previa === 'baja') { v.c = Math.max(v.c, lo + R * 0.3); v.l = Math.max(v.l, lo + R * 0.12); }
-      else { v.c = Math.min(v.c, hi - R * 0.3); v.h = Math.min(v.h, hi - R * 0.12); }
-      if (k === ctxV.length - 1) v.c = P;
-    });
+    var pat, gapsRel, pv, nv, lo, hi, ctxV;
+    var hacerPatron = function () {
+      pat = cfg.patron(rng, ctx);
+      gapsRel = pat.gaps || [];
+      pv = G.redondear(pat.velas, gapsRel);
+      nv = cfg.niveles(pv, ctx);
+      lo = minL(pv); hi = maxH(pv);
+    };
+    // conLimites: el contexto no invade el rango del patrón (el patrón ya existe)
+    var hacerContexto = function (conLimites) {
+      var amp = R * rng.rango(5, 8);
+      var ini = previa === 'baja' ? P + amp : P - amp;
+      var mid = previa === 'baja' ? P + amp * 0.45 : P - amp * 0.45;
+      var nB = 10;
+      ctxV = G.tramo(rng, ini, mid, nCtx - nB, { vol: R * 0.45, mecha: R * 0.35 })
+        .concat(G.tramo(rng, mid, P, nB, { vol: R * 0.28, mecha: R * 0.3 }));
+      rehilar(ctxV, ini, function (v, k) {
+        if (conLimites && previa === 'baja') { v.c = Math.max(v.c, lo + R * 0.3); v.l = Math.max(v.l, lo + R * 0.12); }
+        else if (conLimites) { v.c = Math.min(v.c, hi - R * 0.3); v.h = Math.min(v.h, hi - R * 0.12); }
+        if (k === ctxV.length - 1) v.c = P;
+      });
+    };
+    // patronDespues: el patrón se construye tras el contexto y recibe la última vela (ctx.ultima),
+    // p. ej. para medir un gap contra ella
+    if (cfg.patronDespues) { hacerContexto(false); ctx.ultima = ctxV[ctxV.length - 1]; hacerPatron(); }
+    else { hacerPatron(); hacerContexto(true); }
 
     var i0 = nCtx, i1 = nCtx + n - 1, iC = i1 + 1;
     var lastC = pv[n - 1].c;
@@ -389,6 +403,8 @@
     var an = [{ tipo: 'resaltar', indices: idx(i0, i1), paso: 2 }];
     an.push({ tipo: 'nivel', precio: ej.precioInvalidacion, desde: i0, hasta: N - 1, etiqueta: cfg.etiquetaInvalidacion || 'Invalidación', etiquetaCorta: cfg.etiquetaInvalidacionCorta, etiquetaEspejo: cfg.etiquetaInvalidacionEspejo, color: 'invalidacion', estilo: 'punteada', paso: cfg.pasoInvalidacion || 3 });
     if (esc === 'funciona') {
+      ej.precioEntrada = velas[iC].c;
+      an.push({ tipo: 'rr', i: iC, hasta: Math.min(N - 1, iC + 5), entrada: ej.precioEntrada, stop: ej.precioInvalidacion, objetivo: objetivo, paso: 3 });
       an.push({ tipo: 'marca', i: iC, lado: 'abajo', texto: 'Confirmación', paso: 3 });
       an.push({ tipo: 'flecha', de: [iC, velas[iC].c], a: [Math.min(N - 1, iC + 4), objetivo], color: 'alcista', etiqueta: 'Objetivo', paso: 3 });
     } else {
@@ -469,6 +485,9 @@
     var an = [];
     an.push({ tipo: 'nivel', precio: ej.precioInvalidacion, desde: f.iInvDesde != null ? f.iInvDesde : iR - 2, hasta: N - 1, etiqueta: 'Invalidación', color: 'invalidacion', estilo: 'punteada', paso: 3 });
     an.push({ tipo: 'marca', i: iR, lado: 'abajo', texto: 'Ruptura', paso: 3 });
+    // en formaciones la entrada (cierre de ruptura) existe en ambos escenarios: el R:R es el de la operación planeada
+    ej.precioEntrada = velas[iR].c;
+    an.push({ tipo: 'rr', i: iR, hasta: Math.min(N - 1, iR + 6), entrada: ej.precioEntrada, stop: ej.precioInvalidacion, objetivo: ej.precioObjetivo, paso: 3 });
     if (esc === 'funciona') {
       an.push({ tipo: 'flecha', de: [iR, velas[iR].c], a: [Math.min(N - 1, iR + 6), ej.precioObjetivo], color: 'alcista', etiqueta: 'Objetivo', paso: 3 });
       if (iRet >= 0) an.push({ tipo: 'marca', i: iRet, lado: 'abajo', texto: 'Retesteo', paso: 4 });

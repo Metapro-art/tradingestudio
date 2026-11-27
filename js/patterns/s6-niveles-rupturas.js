@@ -54,6 +54,8 @@
       { tipo: 'nivel', precio: S, desde: iT3, hasta: N - 1, color: 'invalidacion', estilo: 'punteada', etiqueta: 'Invalidación', paso: 3 }
     ];
     if (esc === 'funciona') {
+      ej.precioEntrada = velas[iC].c;
+      an.push({ tipo: 'rr', i: iC, hasta: Math.min(N - 1, iC + 5), entrada: ej.precioEntrada, stop: S, objetivo: resistencia, paso: 3 });
       an.push({ tipo: 'marca', i: iC, lado: 'abajo', texto: 'Confirmación', paso: 3 });
       an.push({ tipo: 'flecha', de: [iC, velas[iC].c], a: [Math.min(N - 1, iC + 5), resistencia], color: 'alcista', etiqueta: 'Objetivo', paso: 3 });
     } else {

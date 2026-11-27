@@ -116,6 +116,7 @@
   // ---------------------------------------------------------------- 22. Estrella de la Tarde
   estrella({
     id: 'estrella-tarde', seccion: 3, orden: 2,
+    datos: { tipo: 'vela', pct: 72, resultado: 'Giro bajista', top: 4 },
     nombre: 'Estrella de la Tarde', nombreEn: 'Evening Star',
     tipo: 'Reversión', sesgo: 'bajista', velas: 3, fuerza: 'alta',
     resumen: 'Tres velas al final de una subida: alcista larga, vela pequeña arriba y bajista larga que cae.',
@@ -233,6 +234,7 @@
   // ---------------------------------------------------------------- 26. Tres Cuervos Negros
   TE.registrar({
     id: 'tres-cuervos-negros', seccion: 3, orden: 6,
+    datos: { tipo: 'vela', pct: 78, resultado: 'Giro bajista', top: 3 },
     nombre: 'Tres Cuervos Negros', nombreEn: 'Three Black Crows',
     tipo: 'Reversión', sesgo: 'bajista', velas: 3, fuerza: 'alta',
     resumen: 'Tres velas bajistas largas seguidas, cada una cerrando más abajo y cerca de su mínimo.',

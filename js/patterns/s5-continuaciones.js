@@ -205,6 +205,7 @@
   // ---------------------------------------------------------------- 39. Triángulo Ascendente
   formacion({
     id: 'triangulo-ascendente', seccion: 5, orden: 3,
+    datos: { tipo: 'formacion', rankings: [{ puesto: 16, de: 39, fallos: 27, sentido: 'ruptura al alza' }] },
     nombre: 'Triángulo Ascendente', nombreEn: 'Ascending Triangle',
     tipo: 'Continuación', sesgo: 'alcista', velas: null, fuerza: 'media',
     resumen: 'Techo horizontal y mínimos cada vez más altos: los compradores presionan hasta romper arriba.',
@@ -232,6 +233,7 @@
   // ---------------------------------------------------------------- 40. Triángulo Descendente
   formacion({
     id: 'triangulo-descendente', seccion: 5, orden: 4,
+    datos: { tipo: 'formacion', rankings: [{ puesto: 15, de: 36, fallos: 18, sentido: 'ruptura a la baja' }] },
     nombre: 'Triángulo Descendente', nombreEn: 'Descending Triangle',
     tipo: 'Continuación', sesgo: 'bajista', velas: null, fuerza: 'media',
     resumen: 'Piso horizontal y máximos cada vez más bajos: los vendedores presionan hasta romper abajo.',
@@ -261,6 +263,7 @@
   // ---------------------------------------------------------------- 41. Triángulo Simétrico
   formacion({
     id: 'triangulo-simetrico', seccion: 5, orden: 5,
+    datos: { tipo: 'formacion', rankings: [{ puesto: 36, de: 39, sentido: 'ruptura al alza' }, { puesto: 34, de: 36, sentido: 'ruptura a la baja' }], nota: 'De los menos confiables: opéralo solo con una confirmación fuerte.' },
     nombre: 'Triángulo Simétrico', nombreEn: 'Symmetrical Triangle',
     tipo: 'Continuación', sesgo: 'neutral', velas: null, fuerza: 'media',
     resumen: 'Máximos decrecientes y mínimos crecientes que convergen; se opera la ruptura que ocurra.',
@@ -416,6 +419,7 @@
   // ---------------------------------------------------------------- 44. Tasuki Gap Alcista
   velas({
     id: 'tasuki-gap-alcista', seccion: 5, orden: 8,
+    datos: { tipo: 'vela', pct: 57, resultado: 'Continuación alcista', top: 5 },
     nombre: 'Tasuki Gap Alcista', nombreEn: 'Upside Tasuki Gap',
     tipo: 'Continuación', sesgo: 'alcista', velas: 3, fuerza: 'baja',
     resumen: 'En plena subida, un gap al alza que una vela bajista intenta cerrar sin conseguirlo.',

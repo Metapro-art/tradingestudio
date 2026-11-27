@@ -20,6 +20,7 @@
   --tinte-neutral: #18212D;
   --borde: #222C3A;
   --borde-fuerte: #36445A;
+  --resaltar: #FBBF24;
   --radio: 20px;
   --radio-s: 12px;
   --sombra: 0 6px 24px rgba(0, 0, 0, .35);
@@ -194,6 +195,20 @@ main.contenedor { flex: 1; padding-top: 20px; padding-bottom: 48px; outline: non
 .nav-det { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .nav-det .boton { justify-content: space-between; }
 
+/* ---------- datos de Bulkowski y R:R ---------- */
+.datos-caja { margin-top: 14px; display: grid; gap: 6px; border-color: rgba(96, 165, 250, .35); background: linear-gradient(180deg, rgba(96, 165, 250, .06), transparent 70%), var(--superficie); }
+.datos-caja h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: #93C5FD; margin-bottom: 2px; }
+.dato-principal { font-weight: 700; font-size: 16px; }
+.dato-nota { color: var(--resaltar); font-weight: 600; }
+.dato-fuente, .dato-aclaracion { color: var(--sec); font-size: 13px; }
+.dato-aclaracion { font-style: italic; }
+.dato-chip { display: inline-block; margin-top: 2px; font-size: 13px; font-weight: 700; color: #93C5FD; }
+.nota-datos { margin-top: 16px; display: grid; gap: 4px; font-size: 13.5px; color: #CBD5E1; padding: 14px; }
+.rr-texto { margin: 6px 6px 0; font-size: 14px; color: var(--sec); font-variant-numeric: tabular-nums; }
+.rr-texto b { color: var(--texto); }
+.rr-texto .rr-ratio { color: var(--acento); }
+.selects .orden { grid-column: 1 / -1; }
+
 /* ---------- ruta de aprendizaje ---------- */
 .ruta-seccion { margin-top: 22px; }
 .ruta-cab { padding: 16px 18px; }
@@ -317,7 +332,8 @@ main.contenedor { flex: 1; padding-top: 20px; padding-bottom: 48px; outline: non
   .controles .paso-nav span { flex: none; min-width: 74px; }
   .acciones-det { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; }
   .nav-det { display: flex; flex-wrap: wrap; }
-  .selects { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .selects { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .selects .orden { grid-column: auto; }
   .opciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .modos { display: inline-grid; }
   .p-acciones { justify-items: start; }

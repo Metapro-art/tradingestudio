@@ -139,6 +139,7 @@
   // ---------------------------------------------------------------- 31. Doble Piso
   formacion({
     id: 'doble-piso', seccion: 4, orden: 1,
+    datos: { tipo: 'enlace', id: 'doble-piso-variantes', texto: 'Bulkowski mide por separado cada forma de los mínimos (Adán y Eva) y su puesto cambia según la combinación.' },
     nombre: 'Doble Piso', nombreEn: 'Double Bottom',
     tipo: 'Reversión', sesgo: 'alcista', velas: null, fuerza: 'alta',
     resumen: 'Dos mínimos al mismo nivel tras una caída; la ruptura del cuello marca el giro alcista.',
@@ -166,6 +167,7 @@
   // ---------------------------------------------------------------- 32. Doble Techo
   formacion({
     id: 'doble-techo', seccion: 4, orden: 2,
+    datos: { tipo: 'enlace', id: 'doble-techo-variantes', texto: 'Bulkowski mide por separado cada forma de los máximos (Adán y Eva) y su puesto cambia según la combinación.' },
     nombre: 'Doble Techo', nombreEn: 'Double Top',
     tipo: 'Reversión', sesgo: 'bajista', velas: null, fuerza: 'alta',
     resumen: 'Dos máximos al mismo nivel tras una subida; la ruptura del cuello marca el giro bajista.',
@@ -195,6 +197,7 @@
   // ---------------------------------------------------------------- 33. HCH Invertido
   formacion({
     id: 'hch-invertido', seccion: 4, orden: 3,
+    datos: { tipo: 'formacion', rankings: [{ puesto: 13, de: 39, fallos: 10 }] },
     nombre: 'Hombro Cabeza Hombro Invertido', nombreEn: 'Inverse Head & Shoulders',
     tipo: 'Reversión', sesgo: 'alcista', velas: null, fuerza: 'alta',
     resumen: 'Tres valles tras una caída, el central más profundo; la ruptura del cuello marca el giro alcista.',
@@ -222,6 +225,7 @@
   // ---------------------------------------------------------------- 34. Hombro Cabeza Hombro
   formacion({
     id: 'hch', seccion: 4, orden: 4,
+    datos: { tipo: 'formacion', rankings: [{ puesto: 9, de: 36, fallos: 10 }] },
     nombre: 'Hombro Cabeza Hombro', nombreEn: 'Head & Shoulders',
     tipo: 'Reversión', sesgo: 'bajista', velas: null, fuerza: 'alta',
     resumen: 'Tres picos tras una subida, el central más alto; la ruptura del cuello marca el giro bajista.',
@@ -251,6 +255,7 @@
   // ---------------------------------------------------------------- 35. Triple Piso
   formacion({
     id: 'triple-piso', seccion: 4, orden: 5,
+    datos: { tipo: 'formacion', rankings: [{ puesto: 12, de: 39, fallos: 16 }] },
     nombre: 'Triple Piso', nombreEn: 'Triple Bottom',
     tipo: 'Reversión', sesgo: 'alcista', velas: null, fuerza: 'alta',
     resumen: 'Tres mínimos al mismo nivel: el soporte aguanta tres veces y el precio rompe el cuello al alza.',
@@ -278,6 +283,7 @@
   // ---------------------------------------------------------------- 36. Triple Techo
   formacion({
     id: 'triple-techo', seccion: 4, orden: 6,
+    datos: { tipo: 'formacion', rankings: [{ puesto: 24, de: 36, fallos: 23 }] },
     nombre: 'Triple Techo', nombreEn: 'Triple Top',
     tipo: 'Reversión', sesgo: 'bajista', velas: null, fuerza: 'alta',
     resumen: 'Tres máximos al mismo nivel: la resistencia aguanta tres veces y el precio rompe el cuello a la baja.',
