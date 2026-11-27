@@ -3,12 +3,10 @@
 Web estática para estudiar patrones de trading con gráficos de velas dibujados. Especificaciones: `prompt-tradingestudio.md` (base, 49 patrones) y `prompt-nuevos-patrones.md` (secciones 7–10, datos, R:R); ambas solo locales, en `.gitignore`.
 Hablar en español, directo y sin relleno.
 
-## ⚠️ Repos: al público SOLO cuando el usuario lo pide
-- Plan: cobrar por acceder a la web; lo que llega a GitHub Pages queda visible gratis.
-- `origin` = `Metapro-art/tradingestudio` (PÚBLICO, Pages en https://metapro-art.github.io/tradingestudio/). **Push bloqueado como seguro** (`git remote set-url --push origin NO_PUSH`).
-- `privado` = `Metapro-art/tradingestudio-privado` (PRIVADO). `main` sigue a `privado/main`: los commits van ahí (`git push`).
-- Publicar en la web pública solo si el usuario lo pide expresamente: `git remote set-url --push origin https://github.com/Metapro-art/tradingestudio.git` → `git push origin main` → volver a bloquear con `NO_PUSH`.
-- 27-11-2026: el usuario pidió subir TODO a la web pública → publicado hasta la Fase A + zoom de gráficos (público = privado).
+## Repos y publicación
+- `origin` = `Metapro-art/tradingestudio` (público, GitHub Pages en https://metapro-art.github.io/tradingestudio/). `main` sigue a `origin/main`: cada `git push` publica la web.
+- Decisión del usuario (27-11-2026): **nada de hosting privado por ahora**; todo se publica en la web pública por defecto. La sección 0 de `prompt-nuevos-patrones.md` (repo privado y bloqueo del público) queda sin efecto mientras el usuario no diga lo contrario.
+- El repo privado `Metapro-art/tradingestudio-privado` existe pero no se usa.
 - Para probar en el celular en la misma wifi: `npx serve -l 3000` y dar la URL con la IP local del PC (por http en la red local el service worker no se activa; es normal).
 
 ## Decisiones técnicas (no cambiar sin preguntar)
