@@ -10,6 +10,7 @@ Cada patrón tiene un gráfico de velas de ejemplo con el patrón dibujado (lín
 - **En línea:** https://metapro-art.github.io/tradingestudio/
 
 ## Qué incluye
+- **49 patrones** en 6 secciones: primeras señales, señales de dos velas, secuencias de velas, reversiones, continuaciones y niveles/rupturas.
 - **Biblioteca:** tarjetas con miniatura, tipo y sesgo.
 - **Detalle de cada patrón:** gráfico paso a paso (◀ ▶ o teclas ← →), reproducción vela a vela, escenario «Funciona / Falla», otro ejemplo, tooltip con apertura/máximo/mínimo/cierre y checklist de reglas comprobado sobre el ejemplo.
 - Próximamente: ruta de aprendizaje con progreso, filtros y buscador, práctica, repaso de errores y reto diario.

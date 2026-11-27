@@ -392,7 +392,7 @@
       an.push({ tipo: 'marca', i: iC, lado: 'abajo', texto: 'Confirmación', paso: 3 });
       an.push({ tipo: 'flecha', de: [iC, velas[iC].c], a: [Math.min(N - 1, iC + 4), objetivo], color: 'alcista', etiqueta: 'Objetivo', paso: 3 });
     } else {
-      an.push({ tipo: 'marca', i: iC, lado: 'arriba', texto: 'Sin confirmación', paso: 3 });
+      an.push({ tipo: 'marca', i: iC, lado: 'arriba', texto: cfg.textoSinConfirmacion || 'Sin confirmación', color: 'neutral', paso: 3 });
       an.push({ tipo: 'nivel', precio: objetivo, desde: iC, hasta: N - 1, etiqueta: 'Objetivo (no alcanzado)', etiquetaCorta: 'No alcanzado', color: 'neutral', estilo: 'punteada', paso: 3 });
       var iInv = TE.rules.cierraMas(velas, iC, ej.precioInvalidacion, 'abajo');
       if (iInv >= 0) an.push({ tipo: 'marca', i: iInv, lado: 'abajo', texto: 'Se invalida', paso: 4 });

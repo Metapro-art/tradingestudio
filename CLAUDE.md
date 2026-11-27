@@ -32,5 +32,6 @@ Hablar en español, directo y sin relleno.
 ## Estado
 - Fase 0 ✓ · Fase 1 ✓ (6 pilotos: martillo, envolvente-bajista, estrella-manana, hch, triangulo-simetrico, ruptura-alcista-tendencia; Biblioteca + Detalle).
 - Fase 2 ✓: repo público `Metapro-art/tradingestudio`, Pages desde `main` / raíz. Cada push a `main` republica la web.
-- Pendiente: Fase 3 (49 patrones), Fase 4 (Ruta, filtros/buscador, Práctica, errores, reto diario).
+- Fase 3 ✓: los 49 patrones (7 + 13 + 10 + 6 + 9 + 4) con validadores; `tests/validar.js` también comprueba el catálogo (órdenes, ids, recuento por sección y que existan los relacionados). `tests/capturas.js` genera hojas de contacto `hoja-NN.png` (4 patrones × funciona/falla a ancho móvil) para la revisión visual.
+- Pendiente: Fase 4 (Ruta con progreso, filtros y buscador, Práctica, repaso de errores, reto diario).
 - Pares espejo: el bajista reutiliza el constructor alcista (`sesgo: 'bajista'` o `espejar: true`) y valida con `R.validarComo(ej, validadorAlcista, textosBajistas)`.

@@ -24,7 +24,7 @@
     }
   };
   var COLOR_MARCA = {
-    'Confirmación': 'confirmacion', 'Ruptura': 'estructura', 'Retesteo': 'estructura', 'Rebote': 'confirmacion',
+    'Confirmación': 'confirmacion', 'Ruptura': 'estructura', 'Retesteo': 'estructura', 'Rebote': 'resaltar', 'Rechazo': 'resaltar',
     'Invalidación': 'invalidacion', 'Se invalida': 'invalidacion', 'Sin confirmación': 'neutral',
     'Necesita confirmación': 'resaltar'
   };

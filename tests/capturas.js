@@ -48,6 +48,20 @@ async function lanzar() {
   }
   console.log(`Gráficos: ${lista.length} patrones → ${OUT}`);
 
+  // hojas de contacto: 4 patrones por hoja, «funciona | falla» a ancho móvil, para revisar de un vistazo
+  const POR_HOJA = 4, AM = ANCHOS[390];
+  for (let h = 0; h * POR_HOJA < lista.length; h++) {
+    const grupo = lista.slice(h * POR_HOJA, (h + 1) * POR_HOJA);
+    const filas = grupo.map(p => {
+      const celdas = ['funciona', 'falla'].map(esc => `<div><p>${p.seccion}.${p.orden} ${p.nombre} · ${esc}</p>${TE.chartSVG(TE.ejemplo(p, SEMILLA, { escenario: esc }), { ancho: AM })}</div>`).join('');
+      return `<div class="fila">${celdas}</div>`;
+    }).join('');
+    await page.setViewportSize({ width: 2 * AM + 40, height: 900 });
+    await page.setContent(`<!doctype html><html><head>${FUENTES}<style>body{margin:8px;background:#0B1017;color:#9AA8BC;font:12px Inter,sans-serif}.fila{display:flex;gap:12px;margin-bottom:8px}p{margin:2px 0 4px}svg{display:block}</style></head><body>${filas}</body></html>`);
+    await page.evaluate(() => document.fonts && document.fonts.ready);
+    await page.screenshot({ path: path.join(OUT, `hoja-${String(h + 1).padStart(2, '0')}.png`), fullPage: true });
+  }
+
   // páginas reales por file:// + errores de consola
   const errores = [], avisos = [];
   const url = pathToFileURL(path.join(RAIZ, 'index.html')).href;

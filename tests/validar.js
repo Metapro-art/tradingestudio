@@ -96,6 +96,31 @@ function revisarEjemplo(p, ej, esc, err) {
 
 let totalFallos = 0, totalEjemplos = 0, avisos = [];
 const lista = TE.ordenados().filter(p => !SOLO || p.id === SOLO);
+
+// catálogo completo: 49 patrones, orden único y recuento por sección (7, 13, 10, 6, 9, 4)
+const completo = TE.patterns.length === 49;
+if (!SOLO) {
+  const errCat = [];
+  const ESPERADO = { 1: 7, 2: 13, 3: 10, 4: 6, 5: 9, 6: 4 };
+  const claves = new Set(), ids = new Set();
+  TE.patterns.forEach(p => {
+    const k = p.seccion + '.' + p.orden;
+    if (claves.has(k)) errCat.push(`orden repetido ${k}`); claves.add(k);
+    if (ids.has(p.id)) errCat.push(`id repetido ${p.id}`); ids.add(p.id);
+    if (!['Reversión', 'Continuación', 'Ruptura', 'Nivel'].includes(p.tipo)) errCat.push(`${p.id}: tipo no válido`);
+    if (!['alcista', 'bajista', 'neutral'].includes(p.sesgo)) errCat.push(`${p.id}: sesgo no válido`);
+    if (!['baja', 'media', 'alta'].includes(p.fuerza)) errCat.push(`${p.id}: fuerza no válida`);
+    if (!['↑', '↓', '↔'].includes(p.direccion && p.direccion.flecha)) errCat.push(`${p.id}: flecha no válida`);
+  });
+  if (completo) {
+    Object.keys(ESPERADO).forEach(s => {
+      const n = TE.patterns.filter(p => p.seccion === Number(s)).length;
+      if (n !== ESPERADO[s]) errCat.push(`sección ${s}: ${n} patrones (se esperaban ${ESPERADO[s]})`);
+    });
+  }
+  if (errCat.length) { console.log('✗ Catálogo:\n    ' + errCat.join('\n    ')); totalFallos += errCat.length; }
+  else console.log(`✓ Catálogo: ${TE.patterns.length} patrones, órdenes e ids únicos${completo ? ', recuento por sección correcto' : ''}`);
+}
 const t0 = Date.now();
 
 lista.forEach(p => {
@@ -103,7 +128,10 @@ lista.forEach(p => {
   const err = (seed, esc) => msg => fallos.push(`[${esc} #${seed}] ${msg}`);
   CAMPOS.forEach(k => { if (p[k] == null || p[k] === '') fallos.push(`falta el campo «${k}»`); });
   if (!Array.isArray(p.pasos) || p.pasos.length !== 4) fallos.push('pasos debe tener 4 elementos');
-  (p.relacionados || []).forEach(id => { if (!TE.porId(id)) avisos.push(`${p.id}: relacionado «${id}» aún no existe`); });
+  (p.relacionados || []).forEach(id => {
+    if (TE.porId(id)) return;
+    if (completo) fallos.push(`relacionado «${id}» no existe`); else avisos.push(`${p.id}: relacionado «${id}» aún no existe`);
+  });
   let intentos = 0;
   for (const esc of ['funciona', 'falla']) {
     for (let s = 1; s <= SEMILLAS; s++) {
