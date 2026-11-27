@@ -1,0 +1,139 @@
+/* tests/validar.js — valida todos los patrones con muchas semillas.
+   Uso: node tests/validar.js [semillas=200] [idPatron]
+   Carga los mismos scripts que index.html, en el mismo orden. */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const RAIZ = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
+const scripts = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map(m => m[1]);
+scripts.forEach(src => require(path.join(RAIZ, src)));
+const TE = globalThis.TE;
+
+const SEMILLAS = Number(process.argv[2]) || 200;
+const SOLO = process.argv[3] || null;
+const EPS = 0.006;
+const CAMPOS = ['id', 'seccion', 'orden', 'nombre', 'nombreEn', 'tipo', 'sesgo', 'fuerza', 'resumen', 'queEs',
+  'reglas', 'contexto', 'confirmacion', 'invalidacion', 'objetivo', 'direccion', 'errores', 'relacionados', 'pasos'];
+
+const dec2 = x => Math.abs(x * 100 - Math.round(x * 100)) < 1e-6;
+const enLinea = (r, i) => r.de[1] + (r.a[1] - r.de[1]) * (i - r.de[0]) / (r.a[0] - r.de[0]);
+
+function revisarEjemplo(p, ej, esc, err) {
+  const c = ej.candles, N = c.length;
+  if (!ej.valido) err('el generador no encontró un ejemplo válido');
+  // 1. OHLC coherentes, 2 decimales
+  c.forEach((v, i) => {
+    ['o', 'h', 'l', 'c'].forEach(k => {
+      if (!Number.isFinite(v[k]) || v[k] <= 0) err(`vela ${i}: ${k} no válido (${v[k]})`);
+      else if (!dec2(v[k])) err(`vela ${i}: ${k} con más de 2 decimales`);
+    });
+    if (v.h < Math.max(v.o, v.c) - 1e-9) err(`vela ${i}: máximo < cuerpo`);
+    if (v.l > Math.min(v.o, v.c) + 1e-9) err(`vela ${i}: mínimo > cuerpo`);
+  });
+  // 2. apertura = cierre anterior salvo gaps declarados
+  const gaps = new Set(ej.gaps || []);
+  for (let i = 1; i < N; i++) if (!gaps.has(i) && Math.abs(c[i].o - c[i - 1].c) > 1e-9) err(`vela ${i}: apertura ≠ cierre anterior sin gap declarado`);
+  // 3. tamaño
+  const [mn, mx] = ej.tipoEjemplo === 'formacion' ? [45, 65] : [30, 40];
+  if (N < mn || N > mx) err(`tamaño ${N} fuera de ${mn}–${mx}`);
+  // 4. validar()
+  p.validar(ej).forEach(r => {
+    if (!r.ok && (esc === 'funciona' || r.fase !== 'conf')) err(`regla ✗: ${r.regla}`);
+  });
+  // 5. líneas de la formación: ninguna vela las cruza antes de la ruptura; extremos = pivotes
+  (ej.restricciones || []).forEach((r, k) => {
+    for (let i = r.desde; i <= r.hasta; i++) {
+      const y = enLinea(r, i);
+      if (r.tipo === 'techo' && c[i].h > y + EPS) err(`línea ${k}: la vela ${i} la cruza por arriba`);
+      if (r.tipo === 'piso' && c[i].l < y - EPS) err(`línea ${k}: la vela ${i} la cruza por abajo`);
+    }
+    [r.de, r.a].forEach(pt => {
+      const v = c[pt[0]], ext = r.tipo === 'techo' ? v.h : v.l;
+      if (Math.abs(ext - pt[1]) > EPS) err(`línea ${k}: no toca el pivote de la vela ${pt[0]}`);
+    });
+  });
+  // 6. la ruptura es un CIERRE más allá de la línea
+  if (ej.ruptura) {
+    const r = ej.restricciones[ej.ruptura.linea], i = ej.ruptura.i;
+    const y = enLinea(r, i), y0 = enLinea(r, i - 1);
+    const ok = ej.ruptura.dir === 'arriba' ? (c[i].c > y && c[i - 1].c <= y0) : (c[i].c < y && c[i - 1].c >= y0);
+    if (!ok) err('la ruptura no es un cierre más allá de la línea');
+  }
+  // 7. invalidación / objetivo
+  const dInv = ej.precioInvalidacion < ej.precioObjetivo ? 'abajo' : 'arriba';
+  const desde = ej.patron[1] + 1;
+  const cierraInv = c.slice(desde).some(v => dInv === 'abajo' ? v.c < ej.precioInvalidacion - 0.005 : v.c > ej.precioInvalidacion + 0.005);
+  if (esc === 'falla' && !cierraInv) err('en «falla» el precio no alcanza la invalidación');
+  if (esc === 'funciona') {
+    if (cierraInv) err('en «funciona» hay un cierre más allá de la invalidación');
+    const llega = c.slice(ej.iConfirmacion).some(v => dInv === 'abajo' ? v.h >= ej.precioObjetivo - 0.005 : v.l <= ej.precioObjetivo + 0.005);
+    if (!llega) err('en «funciona» el precio no llega al objetivo');
+  }
+  // 8. anotaciones: índices válidos, líneas que tocan pivotes, flecha coherente con el sesgo
+  (ej.annotations || []).forEach(a => {
+    const idxs = [];
+    if (a.de) idxs.push(a.de[0]); if (a.a) idxs.push(a.a[0]);
+    if (a.i != null) idxs.push(a.i); if (a.indices) idxs.push(...a.indices);
+    if (a.desde != null) idxs.push(a.desde, a.hasta);
+    idxs.forEach(i => { if (!(i >= 0 && i < N)) err(`anotación ${a.tipo}: índice ${i} fuera del gráfico`); });
+    if (!(a.paso >= 1 && a.paso <= 4)) err(`anotación ${a.tipo}: paso no válido`);
+    if (a.tipo === 'linea') {
+      [a.de, a.a].forEach(pt => {
+        const v = c[pt[0]];
+        if (v && Math.abs(v.h - pt[1]) > EPS && Math.abs(v.l - pt[1]) > EPS) err(`línea «${a.etiqueta || ''}» no toca el pivote de la vela ${pt[0]}`);
+      });
+    }
+    if (a.tipo === 'flecha' && esc === 'funciona') {
+      const sube = a.a[1] > a.de[1];
+      const esperado = p.sesgo === 'neutral' ? ej.ruptura && ej.ruptura.dir === 'arriba' : p.sesgo === 'alcista';
+      if (sube !== esperado) err('la flecha de objetivo no coincide con el sesgo');
+    }
+  });
+  if ((ej.pasoDeVela || []).length !== N) err('pasoDeVela no cubre todas las velas');
+}
+
+let totalFallos = 0, totalEjemplos = 0, avisos = [];
+const lista = TE.ordenados().filter(p => !SOLO || p.id === SOLO);
+const t0 = Date.now();
+
+lista.forEach(p => {
+  const fallos = [];
+  const err = (seed, esc) => msg => fallos.push(`[${esc} #${seed}] ${msg}`);
+  CAMPOS.forEach(k => { if (p[k] == null || p[k] === '') fallos.push(`falta el campo «${k}»`); });
+  if (!Array.isArray(p.pasos) || p.pasos.length !== 4) fallos.push('pasos debe tener 4 elementos');
+  (p.relacionados || []).forEach(id => { if (!TE.porId(id)) avisos.push(`${p.id}: relacionado «${id}» aún no existe`); });
+  let intentos = 0;
+  for (const esc of ['funciona', 'falla']) {
+    for (let s = 1; s <= SEMILLAS; s++) {
+      totalEjemplos++;
+      let ej;
+      try { ej = TE.ejemplo(p, s, { escenario: esc }); } catch (e) { fallos.push(`[${esc} #${s}] excepción: ${e.message}`); continue; }
+      intentos += ej.intentos;
+      revisarEjemplo(p, ej, esc, err(s, esc));
+      if (s <= 5) {
+        // determinismo, práctica y render
+        const ej2 = TE.ejemplo(p, s, { escenario: esc });
+        if (JSON.stringify(ej2.candles) !== JSON.stringify(ej.candles)) fallos.push(`[${esc} #${s}] la misma semilla no da el mismo gráfico`);
+        const pr = TE.ejemplo(p, s, { escenario: esc, conResultado: false });
+        if (pr.candles.length !== ej.corte) fallos.push(`[${esc} #${s}] práctica: no termina justo tras el patrón`);
+        if (pr.patron[1] !== pr.candles.length - 1) fallos.push(`[${esc} #${s}] práctica: el patrón no queda en el borde derecho`);
+        try {
+          [1, 2, 3, 4].forEach(k => TE.chartSVG(ej, { paso: k, ancho: 390 }));
+          TE.chartSVG(ej, { mini: true, sesgo: p.sesgo });
+          TE.chartSVG(pr, { ocultarDibujo: true });
+        } catch (e) { fallos.push(`[${esc} #${s}] chartSVG lanzó: ${e.message}`); }
+      }
+    }
+  }
+  totalFallos += fallos.length;
+  const media = (intentos / (2 * SEMILLAS)).toFixed(2);
+  console.log(`${fallos.length ? '✗' : '✓'} ${String(p.seccion)}.${String(p.orden).padStart(2, '0')} ${p.id.padEnd(28)} fallos: ${fallos.length}  intentos medios: ${media}`);
+  fallos.slice(0, 8).forEach(f => console.log('    ' + f));
+  if (fallos.length > 8) console.log(`    … y ${fallos.length - 8} más`);
+});
+
+console.log(`\nPatrones: ${lista.length}${SOLO ? '' : ' / 49'} · ejemplos revisados: ${totalEjemplos} · fallos: ${totalFallos} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+if (avisos.length) console.log(`Avisos (${avisos.length}): ${[...new Set(avisos)].slice(0, 6).join(' · ')}${avisos.length > 6 ? ' …' : ''}`);
+process.exit(totalFallos ? 1 : 0);

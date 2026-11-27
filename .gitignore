@@ -1,0 +1,4 @@
+node_modules/
+tests/out/
+# especificación original: solo local, no se publica
+prompt-tradingestudio.md

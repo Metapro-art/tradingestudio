@@ -1,0 +1,102 @@
+/* tests/capturas.js — (dev) PNG de cada gráfico a 390 px y 1280 px para revisión visual,
+   capturas de páginas reales (file://) y registro de errores de consola.
+   Usa playwright-core con el Edge (o Chrome) instalado en el sistema: no descarga navegadores.
+   Uso: node tests/capturas.js [semilla=3] [idPatron] */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const { chromium } = require('playwright-core');
+
+const RAIZ = path.join(__dirname, '..');
+const OUT = path.join(__dirname, 'out');
+const html = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
+[...html.matchAll(/<script\s+src="([^"]+)"/g)].forEach(m => require(path.join(RAIZ, m[1])));
+const TE = globalThis.TE;
+
+const SEMILLA = Number(process.argv[2]) || 3;
+const SOLO = process.argv[3] || null;
+// ancho real del gráfico dentro de la página: viewport − márgenes (16·2) − padding tarjeta − borde
+const ANCHOS = { 390: 390 - 32 - 20 - 2, 1280: 1080 - 32 - 28 - 2 };
+const FUENTES = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">';
+
+async function lanzar() {
+  for (const channel of ['msedge', 'chrome']) {
+    try { return await chromium.launch({ channel, headless: true }); } catch (e) { /* probar el siguiente */ }
+  }
+  throw new Error('No encontré Edge ni Chrome instalados.');
+}
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const browser = await lanzar();
+  const page = await browser.newPage();
+  const lista = TE.ordenados().filter(p => !SOLO || p.id === SOLO);
+
+  for (const p of lista) {
+    for (const [vista, ancho] of Object.entries(ANCHOS)) {
+      for (const esc of vista === '390' ? ['funciona', 'falla'] : ['funciona']) {
+        const ej = TE.ejemplo(p, SEMILLA, { escenario: esc });
+        const svg = TE.chartSVG(ej, { ancho });
+        await page.setViewportSize({ width: ancho + 20, height: 700 });
+        await page.setContent(`<!doctype html><html><head>${FUENTES}<style>body{margin:10px;background:#0B1017}svg{display:block}</style></head><body>${svg}</body></html>`);
+        await page.evaluate(() => document.fonts && document.fonts.ready);
+        const nombre = `${String(p.seccion)}${String(p.orden).padStart(2, '0')}-${p.id}${esc === 'falla' ? '-falla' : ''}-${vista}.png`;
+        await page.locator('svg').screenshot({ path: path.join(OUT, nombre) });
+      }
+    }
+  }
+  console.log(`Gráficos: ${lista.length} patrones → ${OUT}`);
+
+  // páginas reales por file:// + errores de consola
+  const errores = [], avisos = [];
+  const url = pathToFileURL(path.join(RAIZ, 'index.html')).href;
+  const rutas = ['#/ruta', '#/biblioteca', '#/practica'].concat(TE.ordenados().map(p => '#/patron/' + p.id));
+  const movil = [];
+  for (const [w, h] of [[320, 640], [360, 740], [390, 844], [1280, 900]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 640, isMobile: w < 640 });
+    const pg = await ctx.newPage();
+    pg.on('console', m => {
+      if (m.type() !== 'error') return;
+      const loc = (m.location() && m.location().url) || '';
+      // un recurso externo (Google Fonts) que no carga por red no es un error de la web
+      if (/Failed to load resource/.test(m.text()) && /^https?:/.test(loc)) avisos.push(`${w}px: no cargó ${loc}`);
+      else errores.push(`${w}px ${pg.url().split('#')[1] || ''}: ${m.text()} ${loc}`);
+    });
+    pg.on('pageerror', e => errores.push(`${w}px ${pg.url().split('#')[1] || ''}: ${e.message}`));
+    for (const r of rutas) {
+      await pg.goto(url + r);
+      await pg.waitForTimeout(150);
+      if (w >= 640) continue;
+      // revisión móvil: scroll horizontal y objetivos táctiles pequeños
+      const res = await pg.evaluate(() => {
+        const ancho = document.documentElement.clientWidth;
+        const fuera = [...document.querySelectorAll('body *')].filter(el => el instanceof HTMLElement &&
+          !el.closest('.pestanas') && getComputedStyle(el).position !== 'fixed' &&
+          el.getBoundingClientRect().right > ancho + 1).slice(0, 3).map(el => el.tagName.toLowerCase() + '.' + el.className);
+        const peque = [...document.querySelectorAll('a, button')].filter(el => {
+          const b = el.getBoundingClientRect();
+          return b.width > 0 && (b.height < 32 || b.width < 32);
+        }).map(el => `«${(el.textContent || '').trim().slice(0, 18)}» ${Math.round(el.getBoundingClientRect().width)}×${Math.round(el.getBoundingClientRect().height)}`);
+        return { scroll: document.documentElement.scrollWidth > ancho, fuera, peque };
+      });
+      if (res.scroll || res.fuera.length) movil.push(`${w}px ${r}: desborda en horizontal (${res.fuera.join(', ')})`);
+      if (res.peque.length) movil.push(`${w}px ${r}: objetivos táctiles pequeños: ${res.peque.slice(0, 4).join(', ')}`);
+    }
+    if (w !== 390 && w !== 1280 && w !== 320) { await ctx.close(); continue; }
+    await pg.goto(url + '#/biblioteca'); await pg.waitForTimeout(300);
+    await pg.screenshot({ path: path.join(OUT, `pagina-biblioteca-${w}.png`), fullPage: true });
+    const det = SOLO || 'hch';
+    await pg.goto(url + '#/patron/' + det); await pg.waitForTimeout(300);
+    await pg.screenshot({ path: path.join(OUT, `pagina-detalle-${det}-${w}.png`), fullPage: true });
+    // reproducir: pulsar ▶ y capturar a mitad de animación
+    await pg.click('#b-play'); await pg.waitForTimeout(900);
+    await pg.locator('#det-grafico').screenshot({ path: path.join(OUT, `pagina-reproducir-${det}-${w}.png`) });
+    await ctx.close();
+  }
+  await browser.close();
+  if (avisos.length) console.log(`Avisos de red (${avisos.length}): ${[...new Set(avisos)].join(' · ')}`);
+  console.log(movil.length ? `Revisión móvil (${movil.length}):\n  ` + movil.join('\n  ') : 'Revisión móvil (320/360/390 px): sin scroll horizontal ni objetivos táctiles pequeños.');
+  console.log(errores.length ? `Errores de consola (${errores.length}):\n  ` + errores.join('\n  ') : 'Consola del navegador: sin errores en ninguna vista.');
+  process.exit(errores.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

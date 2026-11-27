@@ -1,0 +1,34 @@
+# TradingEstudio — reglas del proyecto
+
+Web estática para estudiar 49 patrones de trading con gráficos de velas dibujados. Especificación completa: `prompt-tradingestudio.md` (solo local, está en `.gitignore`: no se publica).
+Repo: `Metapro-art/tradingestudio` (público) · Web: https://metapro-art.github.io/tradingestudio/
+Hablar en español, directo y sin relleno.
+
+## Decisiones técnicas (no cambiar sin preguntar)
+- HTML + CSS + JS puro. Sin frameworks, sin build, sin librerías de gráficos (motor SVG propio).
+- Debe funcionar con doble clic (file://) y en GitHub Pages:
+  - nada de `fetch()` ni `<script type="module">`; scripts clásicos en el orden de `index.html`;
+  - cada JS es una IIFE: `(function (TE) { ... })(globalThis.TE = globalThis.TE || {});`
+  - rutas SIEMPRE relativas (`css/styles.css`, nunca `/css/...`).
+- Router por hash: `#/ruta`, `#/biblioteca`, `#/patron/<id>`, `#/practica`.
+- `localStorage` siempre con try/catch (`js/storage.js`).
+- **Tema oscuro en toda la web** («nada de blanco»; decisión del usuario del 27-11-2026, sustituye los colores claros de la sección 9 del prompt). Variables en `:root` de `css/styles.css`; el gráfico usa `TEMAS.oscuro` en `js/chart.js` (fondo `#111821` = `--superficie`).
+- Mobile-first: sin scroll horizontal a 320/360/390 px y objetivos táctiles ≥ 40 px (lo comprueba `tests/capturas.js`). Pie: «Contenido educativo. No es asesoría financiera.»
+- `.nojekyll` en la raíz. Node solo para tests (devDependencies locales; nada global).
+
+## Arquitectura
+- `js/gen.js`: PRNG `mulberry32`, `vela`, `tramo`, `porPivotes`, `espejo`, plantillas `ejemploVelas` / `ejemploFormacion` y `construir` (= `TE.ejemplo(p, seed, opts)`, reintenta de forma determinista hasta cumplir `validar()`).
+- Los patrones se construyen en orientación ALCISTA y los bajistas se obtienen con `espejo()` (invierte precios, lados de marcas y colores de dirección; la invalidación usa el color semántico `invalidacion`, que no se invierte).
+- `js/chart.js`: `TE.chartSVG(ej, { mini, paso, nVelas, ocultarDibujo, ancho })` → string SVG, función pura. Etiquetas en pastilla con colocación por candidatas (evita otras etiquetas y velas). `etiquetaCorta` se usa en anchos < 520 px.
+- `js/rules.js`: medidas de velas y helpers de líneas para `validar()`. `regla(texto, ok, fase, pendiente)`: `fase: 'conf'` = depende de lo que pasa después del patrón.
+- `js/patterns/sN-*.js`: un `TE.registrar({...})` por patrón (modelo de datos en la sección 5 del prompt). `s1` define `TE.secciones`, `TE.patterns`, `TE.porId`, `TE.ordenados`.
+- Ejemplo: `{ candles, annotations, patron, iConfirmacion, precioInvalidacion, precioObjetivo, pasoDeVela, gaps, restricciones, ruptura, claves, corte }`.
+
+## Calidad (antes de decir «listo»)
+1. `node tests/validar.js` → 200 semillas × 2 escenarios por patrón, cero fallos.
+2. `node tests/capturas.js` → PNG en `tests/out/` (390 y 1280 px) + páginas reales por file:// + errores de consola. Mirar los PNG y corregir solapes, líneas que no tocan pivotes, etc.
+3. Consola sin errores; funciona con doble clic y en Pages.
+
+## Estado
+- Fase 0 ✓ · Fase 1 ✓ (6 pilotos: martillo, envolvente-bajista, estrella-manana, hch, triangulo-simetrico, ruptura-alcista-tendencia; Biblioteca + Detalle).
+- Pendiente: Fase 2 (git + GitHub Pages), Fase 3 (49 patrones), Fase 4 (Ruta, filtros/buscador, Práctica, errores, reto diario).

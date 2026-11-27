@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TradingEstudio · Patrones de trading</title>
+  <meta name="description" content="Estudia 49 patrones de trading con gráficos de velas interactivos: velas japonesas, formaciones chartistas, soportes, resistencias y rupturas.">
+  <meta name="theme-color" content="#0B1017">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2313322B'/%3E%3Cline x1='11' y1='6' x2='11' y2='26' stroke='%2322C55E' stroke-width='2'/%3E%3Crect x='8' y='10' width='6' height='11' fill='%2322C55E'/%3E%3Cline x1='21' y1='5' x2='21' y2='24' stroke='%23EF4444' stroke-width='2'/%3E%3Crect x='18' y='8' width='6' height='9' fill='%23EF4444'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera-in">
+      <a class="logo" href="#/ruta" aria-label="TradingEstudio, inicio">
+        <span class="logo-icono" aria-hidden="true"></span>
+        <span>Trading<b>Estudio</b></span>
+      </a>
+      <nav class="pestanas" aria-label="Secciones">
+        <a href="#/ruta" data-tab="ruta" aria-label="Ruta de aprendizaje"><span class="largo">Ruta de aprendizaje</span><span class="corto">Ruta</span></a>
+        <a href="#/biblioteca" data-tab="biblioteca">Biblioteca</a>
+        <a href="#/practica" data-tab="practica">Práctica</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" class="contenedor" tabindex="-1">
+    <noscript><p class="aviso">Esta web necesita JavaScript para dibujar los gráficos.</p></noscript>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">Contenido educativo. No es asesoría financiera.</div>
+  </footer>
+
+  <div id="tooltip" class="tooltip" role="status" hidden></div>
+
+  <script src="js/gen.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/patterns/s1-primeras-senales.js"></script>
+  <script src="js/patterns/s2-dos-velas.js"></script>
+  <script src="js/patterns/s3-secuencias.js"></script>
+  <script src="js/patterns/s4-reversiones.js"></script>
+  <script src="js/patterns/s5-continuaciones.js"></script>
+  <script src="js/patterns/s6-niveles-rupturas.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/practice.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

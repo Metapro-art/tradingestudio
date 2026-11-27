@@ -1,0 +1,13 @@
+{
+  "name": "tradingestudio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web estática para estudiar 49 patrones de trading. Este package.json solo sirve para los tests; la web no depende de Node.",
+  "scripts": {
+    "test": "node tests/validar.js",
+    "capturas": "node tests/capturas.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}
