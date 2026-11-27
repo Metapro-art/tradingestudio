@@ -3,11 +3,12 @@
 Web estática para estudiar patrones de trading con gráficos de velas dibujados. Especificaciones: `prompt-tradingestudio.md` (base, 49 patrones) y `prompt-nuevos-patrones.md` (secciones 7–10, datos, R:R); ambas solo locales, en `.gitignore`.
 Hablar en español, directo y sin relleno.
 
-## ⚠️ Repos: NADA nuevo al público
-- La web se va a cobrar: lo que llegue a GitHub Pages queda visible gratis.
-- `origin` = `Metapro-art/tradingestudio` (PÚBLICO, Pages en https://metapro-art.github.io/tradingestudio/). **Push bloqueado** (`git remote set-url --push origin NO_PUSH`). La web pública se queda como está hasta montar el acceso pago.
-- `privado` = `Metapro-art/tradingestudio-privado` (PRIVADO). `main` sigue a `privado/main`: todos los commits y pushes van SOLO ahí (`git push`, que ya apunta a `privado`).
-- Nunca quitar el bloqueo ni hacer push a `origin` sin que el usuario lo pida expresamente.
+## ⚠️ Repos: al público SOLO cuando el usuario lo pide
+- Plan: cobrar por acceder a la web; lo que llega a GitHub Pages queda visible gratis.
+- `origin` = `Metapro-art/tradingestudio` (PÚBLICO, Pages en https://metapro-art.github.io/tradingestudio/). **Push bloqueado como seguro** (`git remote set-url --push origin NO_PUSH`).
+- `privado` = `Metapro-art/tradingestudio-privado` (PRIVADO). `main` sigue a `privado/main`: los commits van ahí (`git push`).
+- Publicar en la web pública solo si el usuario lo pide expresamente: `git remote set-url --push origin https://github.com/Metapro-art/tradingestudio.git` → `git push origin main` → volver a bloquear con `NO_PUSH`.
+- 27-11-2026: el usuario pidió subir TODO a la web pública → publicado hasta la Fase A + zoom de gráficos (público = privado).
 - Para probar en el celular en la misma wifi: `npx serve -l 3000` y dar la URL con la IP local del PC (por http en la red local el service worker no se activa; es normal).
 
 ## Decisiones técnicas (no cambiar sin preguntar)
