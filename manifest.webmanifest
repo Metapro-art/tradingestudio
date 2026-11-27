@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "TradingEstudio · Patrones de trading",
+  "short_name": "TradingEstudio",
+  "description": "Estudia 49 patrones de trading con gráficos de velas interactivos, práctica y reto diario.",
+  "lang": "es",
+  "start_url": "./#/ruta",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B1017",
+  "theme_color": "#0B1017",
+  "categories": ["education", "finance"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "related_applications": [
+    { "platform": "webapp", "url": "https://metapro-art.github.io/tradingestudio/manifest.webmanifest" }
+  ]
+}

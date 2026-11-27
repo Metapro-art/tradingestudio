@@ -59,6 +59,21 @@ main.contenedor { flex: 1; padding-top: 20px; padding-bottom: 48px; outline: non
 .logo-icono::before, .logo-icono::after { content: ''; position: absolute; width: 5px; border-radius: 1px; }
 .logo-icono::before { left: 7px; top: 8px; height: 11px; background: var(--alcista); }
 .logo-icono::after { left: 14px; top: 6px; height: 8px; background: var(--bajista); }
+.cabecera-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.boton.instalar {
+  min-height: 36px; padding: 6px 12px; font-size: 13.5px; gap: 6px;
+  background: var(--tinte-alcista); border-color: rgba(34, 197, 94, .45); color: var(--alcista-texto);
+}
+.boton.instalar:hover { background: #12361F; border-color: var(--alcista); }
+.boton.instalar[hidden] { display: none; }
+.ayuda-instalar {
+  position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+  max-width: 460px; margin: 0 auto; padding: 18px; display: grid; gap: 10px;
+  background: var(--superficie); border: 1px solid var(--borde-fuerte); border-radius: var(--radio); box-shadow: 0 12px 40px rgba(0, 0, 0, .55);
+}
+.ayuda-instalar[hidden] { display: none; }
+.ayuda-instalar h2 { font-size: 17px; }
+.ayuda-instalar ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: #CBD5E1; font-size: 15px; }
 .pestanas { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 -16px; padding: 0 16px; }
 .pestanas::-webkit-scrollbar { display: none; }
 .pestanas a {

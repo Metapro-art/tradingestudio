@@ -398,6 +398,41 @@
 
   TE.ui = { esc: esc, sesgoTxt: sesgoTxt, tarjeta: tarjeta, mini: mini };
 
+  // ---------- instalar como app (PWA) ----------
+  // Solo por http(s): en file:// (doble clic) no hay manifest ni service worker y no se muestra el botón.
+  (function instalarApp() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    var l = document.createElement('link');
+    l.rel = 'manifest'; l.href = 'manifest.webmanifest';
+    document.head.appendChild(l);
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* sin SW la web sigue funcionando */ }); });
+    }
+    var $b = document.getElementById('b-instalar'), $ayuda = document.getElementById('ayuda-instalar');
+    var instalada = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if (!$b || instalada) return;
+    var diferido = null;
+    var ocultar = function () { $b.hidden = true; $ayuda.hidden = true; };
+    // En Android el botón se ve siempre (Chrome puede tardar en ofrecer la instalación);
+    // en escritorio solo cuando el navegador la ofrece.
+    if (/Android/i.test(navigator.userAgent)) $b.hidden = false;
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); diferido = e; $b.hidden = false; });
+    window.addEventListener('appinstalled', function () { diferido = null; ocultar(); });
+    if (navigator.getInstalledRelatedApps) {
+      navigator.getInstalledRelatedApps().then(function (apps) { if (apps && apps.length) ocultar(); }).catch(function () {});
+    }
+    $b.addEventListener('click', function () {
+      if (diferido) {
+        diferido.prompt();
+        diferido.userChoice.then(function (r) { if (r && r.outcome === 'accepted') ocultar(); }).catch(function () {});
+        diferido = null;
+      } else {
+        $ayuda.hidden = false;
+      }
+    });
+    document.getElementById('b-ayuda-cerrar').addEventListener('click', function () { $ayuda.hidden = true; });
+  })();
+
   window.addEventListener('hashchange', enrutar);
   enrutar();
 })(globalThis.TE = globalThis.TE || {});

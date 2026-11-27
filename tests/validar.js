@@ -162,6 +162,28 @@ lista.forEach(p => {
   if (fallos.length > 8) console.log(`    … y ${fallos.length - 8} más`);
 });
 
+// app instalable: el service worker guarda todos los archivos de la web y el manifest es válido
+if (!SOLO) {
+  const errA = [];
+  const sw = fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8');
+  const enSW = new Set([...sw.matchAll(/'\.\/([^']*)'/g)].map(m => m[1]));
+  const necesarios = scripts.concat(['css/styles.css', 'index.html', 'manifest.webmanifest']);
+  necesarios.forEach(f => { if (!enSW.has(f)) errA.push(`sw.js no guarda «${f}»`); });
+  enSW.forEach(f => { if (f && !fs.existsSync(path.join(RAIZ, f))) errA.push(`sw.js lista «${f}», que no existe`); });
+  let man = null;
+  try { man = JSON.parse(fs.readFileSync(path.join(RAIZ, 'manifest.webmanifest'), 'utf8')); } catch (e) { errA.push('manifest.webmanifest no es JSON válido'); }
+  if (man) {
+    ['name', 'short_name', 'start_url', 'display', 'icons'].forEach(k => { if (!man[k]) errA.push(`el manifest no tiene «${k}»`); });
+    const tam = (man.icons || []).map(i => i.sizes);
+    if (!tam.includes('192x192') || !tam.includes('512x512')) errA.push('faltan íconos de 192 o 512 px en el manifest');
+    if (!(man.icons || []).some(i => /maskable/.test(i.purpose || ''))) errA.push('falta un ícono maskable');
+    (man.icons || []).forEach(i => { if (!fs.existsSync(path.join(RAIZ, i.src))) errA.push(`ícono «${i.src}» no existe`); });
+    if (/^\//.test(man.start_url || '') || /^\//.test(man.scope || '')) errA.push('el manifest usa rutas absolutas');
+  }
+  if (errA.length) { console.log('✗ App instalable:\n    ' + errA.join('\n    ')); totalFallos += errA.length; }
+  else console.log(`✓ App instalable: manifest válido y el service worker guarda los ${enSW.size} archivos de la web`);
+}
+
 // práctica: opciones (4 distintas, incluye la correcta) y reto diario determinista
 if (!SOLO && TE.practica && TE.practica._opcionesPara) {
   const errP = [];

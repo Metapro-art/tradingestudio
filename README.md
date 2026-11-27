@@ -8,6 +8,7 @@ Cada patrón tiene un gráfico de velas de ejemplo con el patrón dibujado (lín
 ## Cómo abrirlo
 - **En local:** doble clic en `index.html`. No necesita servidor ni instalación.
 - **En línea:** https://metapro-art.github.io/tradingestudio/
+- **Como app en Android:** abre la URL en Chrome y toca **«Instalar app»** (arriba a la derecha) o, desde el menú ⋮, «Agregar a pantalla principal». Se abre a pantalla completa y funciona sin conexión.
 
 ## Qué incluye
 - **49 patrones** en 6 secciones: primeras señales, señales de dos velas, secuencias de velas, reversiones, continuaciones y niveles/rupturas.
@@ -24,4 +25,5 @@ La web no depende de Node. Node solo se usa para los tests:
 npm install                 # instala playwright-core (solo para capturas)
 node tests/validar.js       # valida todos los patrones con 200 semillas × 2 escenarios
 node tests/capturas.js      # PNG de cada gráfico en tests/out/ (usa Edge o Chrome instalados)
+node tests/iconos.js        # regenera los íconos PNG de la app desde icons/icon.svg
 ```
