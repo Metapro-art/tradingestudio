@@ -162,6 +162,25 @@ lista.forEach(p => {
   if (fallos.length > 8) console.log(`    … y ${fallos.length - 8} más`);
 });
 
+// práctica: opciones (4 distintas, incluye la correcta) y reto diario determinista
+if (!SOLO && TE.practica && TE.practica._opcionesPara) {
+  const errP = [];
+  TE.ordenados().forEach(p => {
+    for (let s = 1; s <= 20; s++) {
+      const ops = TE.practica._opcionesPara(p, TE.gen.crearRng(s).next);
+      if (ops.length !== 4 || new Set(ops).size !== 4 || !ops.includes(p.id)) { errP.push(`${p.id}: opciones no válidas (${ops.join(', ')})`); break; }
+    }
+  });
+  const r1 = JSON.stringify(TE.practica._preguntasReto(20261127)), r2 = JSON.stringify(TE.practica._preguntasReto(20261127));
+  const r3 = JSON.stringify(TE.practica._preguntasReto(20261128));
+  const reto = TE.practica._preguntasReto(20261127);
+  if (r1 !== r2) errP.push('el reto diario no es igual todo el día');
+  if (r1 === r3) errP.push('el reto diario no cambia de un día a otro');
+  if (reto.length !== 5 || new Set(reto.map(x => x.id)).size !== 5) errP.push('el reto diario no tiene 5 patrones distintos');
+  if (errP.length) { console.log('✗ Práctica:\n    ' + errP.slice(0, 6).join('\n    ')); totalFallos += errP.length; }
+  else console.log('✓ Práctica: 4 opciones distintas para cada patrón; reto diario de 5 patrones, igual todo el día y distinto cada día');
+}
+
 console.log(`\nPatrones: ${lista.length}${SOLO ? '' : ' / 49'} · ejemplos revisados: ${totalEjemplos} · fallos: ${totalFallos} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 if (avisos.length) console.log(`Avisos (${avisos.length}): ${[...new Set(avisos)].slice(0, 6).join(' · ')}${avisos.length > 6 ? ' …' : ''}`);
 process.exit(totalFallos ? 1 : 0);

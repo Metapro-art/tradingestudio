@@ -37,26 +37,113 @@
       '<span class="chevron" aria-hidden="true">›</span></a>';
   }
 
-  // ---------- Ruta (se completa en la Fase 4) ----------
-  function vistaRuta() {
-    $app.innerHTML = '<section class="vacio tarjeta"><h1 class="titulo-vista">Ruta de aprendizaje</h1>' +
-      '<p>Las 6 secciones en orden, con tu progreso patrón a patrón.</p>' +
-      '<p class="sec">Llega en una próxima fase. Ya puedes estudiar los patrones desde la Biblioteca.</p>' +
-      '<a class="boton primario" href="#/biblioteca">Ir a la Biblioteca</a></section>';
+  // ---------- Ruta de aprendizaje ----------
+  // Camino en zigzag: nodos alternando posición, unidos por una curva suave
+  function camino(ps, est) {
+    var H = 104, xs = [50, 76, 50, 24];
+    var pts = ps.map(function (p, k) { return { x: xs[k % 4], y: k * H + 34 }; });
+    var d = 'M' + pts[0].x + ' ' + pts[0].y;
+    for (var k = 1; k < pts.length; k++) {
+      var a = pts[k - 1], b = pts[k], my = (a.y + b.y) / 2;
+      d += ' C' + a.x + ' ' + my + ' ' + b.x + ' ' + my + ' ' + b.x + ' ' + b.y;
+    }
+    var alto = ps.length * H;
+    var html = '<div class="camino" style="height:' + alto + 'px">' +
+      '<svg class="camino-linea" viewBox="0 0 100 ' + alto + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/></svg>';
+    ps.forEach(function (p, k) {
+      var hecho = !!est[p.id];
+      html += '<a class="nodo' + (hecho ? ' hecho' : '') + '" href="#/patron/' + p.id + '" style="left:' + pts[k].x + '%;top:' + pts[k].y + 'px" ' +
+        'aria-label="' + esc(p.nombre) + (hecho ? ' (estudiado)' : ' (pendiente)') + '">' +
+        '<span class="circulo" aria-hidden="true">' + (hecho ? '✓' : (k + 1)) + '</span><span class="nodo-nombre">' + esc(p.nombre) + '</span></a>';
+    });
+    return html + '</div>';
   }
 
-  // ---------- Biblioteca ----------
-  function vistaBiblioteca() {
-    var todos = TE.ordenados();
-    var html = '<h1 class="titulo-vista">Biblioteca</h1><p class="subtitulo-vista">' + todos.length +
-      ' patrones. Toca uno para ver su gráfico, cómo reconocerlo y hacia dónde suele ir el precio.</p>';
+  function vistaRuta() {
+    var orden = TE.ordenados(), est = S.estudiados();
+    var hechos = orden.filter(function (p) { return est[p.id]; }).length;
+    var html = '<h1 class="titulo-vista">Ruta de aprendizaje</h1><p class="subtitulo-vista">' + hechos + ' de ' + orden.length +
+      ' patrones estudiados. Sigue el orden: cada sección se apoya en la anterior.</p>';
     TE.secciones.forEach(function (s) {
-      var ps = todos.filter(function (p) { return p.seccion === s.n; });
+      var ps = orden.filter(function (p) { return p.seccion === s.n; });
       if (!ps.length) return;
-      html += '<section class="seccion-biblio"><h2>' + s.n + '. ' + esc(s.titulo) + '</h2><div class="rejilla">' +
-        ps.map(tarjeta).join('') + '</div></section>';
+      var n = ps.filter(function (p) { return est[p.id]; }).length;
+      html += '<section class="ruta-seccion"><div class="tarjeta ruta-cab' + (n === ps.length ? ' completa' : '') + '">' +
+        '<div class="ruta-tit"><h2>' + s.n + '. ' + esc(s.titulo) + '</h2><span class="ruta-cuenta">' + n + ' / ' + ps.length + '</span></div>' +
+        '<div class="guiones" role="progressbar" aria-valuemin="0" aria-valuemax="' + ps.length + '" aria-valuenow="' + n + '">' +
+        ps.map(function (p) { return '<i class="' + (est[p.id] ? 'on' : '') + '"></i>'; }).join('') + '</div></div>' +
+        camino(ps, est) + '</section>';
     });
+    html += '<section class="tarjeta ruta-fin"><h2>Sigue practicando</h2>' +
+      '<p>Estudiar un patrón no basta: hay que reconocerlo sin el dibujo. Mezcla patrones de todas las secciones en la práctica y repasa los que falles hasta que dejen de aparecer en tu lista de errores.</p>' +
+      '<a class="boton primario" href="#/practica">Ir a Práctica</a></section>';
     $app.innerHTML = html;
+  }
+
+  // ---------- Biblioteca: buscador y filtros ----------
+  function normalizar(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  var FILTROS_VACIOS = { q: '', seccion: '', tipo: '', sesgo: '', velas: '' };
+
+  function filtrar(lista, f) {
+    var terminos = normalizar(f.q).split(/\s+/).filter(Boolean);
+    return lista.filter(function (p) {
+      if (f.seccion && String(p.seccion) !== f.seccion) return false;
+      if (f.tipo && p.tipo !== f.tipo) return false;
+      if (f.sesgo && p.sesgo !== f.sesgo) return false;
+      if (f.velas && (f.velas === 'f' ? p.velas !== null : String(p.velas) !== f.velas)) return false;
+      var texto = normalizar(p.nombre + ' ' + p.nombreEn + ' ' + p.id.replace(/-/g, ' '));
+      return terminos.every(function (t) { return texto.indexOf(t) >= 0; });
+    });
+  }
+
+  function opcion(valor, texto, actual) {
+    return '<option value="' + valor + '"' + (valor === actual ? ' selected' : '') + '>' + esc(texto) + '</option>';
+  }
+
+  function vistaBiblioteca() {
+    var f = Object.assign({}, FILTROS_VACIOS, S.pref('filtros', {}));
+    var todos = TE.ordenados();
+    $app.innerHTML = '<h1 class="titulo-vista">Biblioteca</h1><p class="subtitulo-vista">' + todos.length +
+      ' patrones. Toca uno para ver su gráfico, cómo reconocerlo y hacia dónde suele ir el precio.</p>' +
+      '<div class="filtros tarjeta">' +
+      '<label class="buscador"><span class="sr">Buscar</span><input type="search" id="f-q" placeholder="Buscar en español o inglés (p. ej. «hammer»)" value="' + esc(f.q) + '" autocomplete="off"></label>' +
+      '<div class="selects">' +
+      '<label><span>Sección</span><select id="f-seccion">' + opcion('', 'Todas', f.seccion) +
+        TE.secciones.map(function (s) { return opcion(String(s.n), s.n + '. ' + s.titulo, f.seccion); }).join('') + '</select></label>' +
+      '<label><span>Tipo</span><select id="f-tipo">' + opcion('', 'Todos', f.tipo) +
+        ['Reversión', 'Continuación', 'Ruptura', 'Nivel'].map(function (t) { return opcion(t, t, f.tipo); }).join('') + '</select></label>' +
+      '<label><span>Sesgo</span><select id="f-sesgo">' + opcion('', 'Todos', f.sesgo) + opcion('alcista', 'Alcista', f.sesgo) +
+        opcion('bajista', 'Bajista', f.sesgo) + opcion('neutral', 'Neutral', f.sesgo) + '</select></label>' +
+      '<label><span>Velas</span><select id="f-velas">' + opcion('', 'Todas', f.velas) + opcion('1', '1 vela', f.velas) + opcion('2', '2 velas', f.velas) +
+        opcion('3', '3 velas', f.velas) + opcion('5', '5 velas', f.velas) + opcion('f', 'Formación', f.velas) + '</select></label>' +
+      '</div><div class="f-pie"><span id="f-cuenta" aria-live="polite"></span><button class="boton" id="f-limpiar">Limpiar filtros</button></div></div>' +
+      '<div id="resultados"></div>';
+
+    function pintarResultados() {
+      var lista = filtrar(todos, f), html = '';
+      TE.secciones.forEach(function (s) {
+        var ps = lista.filter(function (p) { return p.seccion === s.n; });
+        if (!ps.length) return;
+        html += '<section class="seccion-biblio"><h2>' + s.n + '. ' + esc(s.titulo) + '</h2><div class="rejilla">' + ps.map(tarjeta).join('') + '</div></section>';
+      });
+      document.getElementById('resultados').innerHTML = html ||
+        '<p class="vacio sec">Ningún patrón coincide con la búsqueda. Prueba con otro nombre o limpia los filtros.</p>';
+      var activos = JSON.stringify(f) !== JSON.stringify(FILTROS_VACIOS);
+      document.getElementById('f-cuenta').textContent = activos ? lista.length + ' de ' + todos.length + ' patrones' : todos.length + ' patrones';
+      document.getElementById('f-limpiar').hidden = !activos;
+      S.setPref('filtros', f);
+    }
+    document.getElementById('f-q').addEventListener('input', function (e) { f.q = e.target.value; pintarResultados(); });
+    ['seccion', 'tipo', 'sesgo', 'velas'].forEach(function (k) {
+      document.getElementById('f-' + k).addEventListener('change', function (e) { f[k] = e.target.value; pintarResultados(); });
+    });
+    document.getElementById('f-limpiar').addEventListener('click', function () {
+      f = Object.assign({}, FILTROS_VACIOS);
+      document.getElementById('f-q').value = '';
+      ['seccion', 'tipo', 'sesgo', 'velas'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+      pintarResultados();
+    });
+    pintarResultados();
   }
 
   // ---------- Detalle ----------
@@ -269,7 +356,10 @@
   window.addEventListener('resize', function () {
     clearTimeout(tRes);
     tRes = setTimeout(function () {
-      if (vistaActual === 'patron' && window.innerWidth !== anchoPrevio) pintar();
+      if (window.innerWidth !== anchoPrevio) {
+        if (vistaActual === 'patron') pintar();
+        if (vistaActual === 'practica' && TE.practica.redimensionar) TE.practica.redimensionar();
+      }
       anchoPrevio = window.innerWidth;
     }, 120);
   });
@@ -293,7 +383,7 @@
     try {
       if (v === 'biblioteca') vistaBiblioteca();
       else if (v === 'patron') vistaDetalle(decodeURIComponent(partes[1] || ''));
-      else if (v === 'practica') $app.innerHTML = TE.practica.vista();
+      else if (v === 'practica') TE.practica.montar($app);
       else { v = 'ruta'; vistaRuta(); }
     } catch (err) {
       $app.innerHTML = '<p class="aviso">Algo falló al dibujar esta vista: ' + esc(err.message) + '</p>';
@@ -305,6 +395,8 @@
     vistaActual = v;
     window.scrollTo(0, volverABiblio ? scrollBiblio : 0);
   }
+
+  TE.ui = { esc: esc, sesgoTxt: sesgoTxt, tarjeta: tarjeta, mini: mini };
 
   window.addEventListener('hashchange', enrutar);
   enrutar();

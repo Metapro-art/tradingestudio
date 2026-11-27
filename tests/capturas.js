@@ -98,6 +98,21 @@ async function lanzar() {
       if (res.peque.length) movil.push(`${w}px ${r}: objetivos táctiles pequeños: ${res.peque.slice(0, 4).join(', ')}`);
     }
     if (w !== 390 && w !== 1280 && w !== 320) { await ctx.close(); continue; }
+    // ruta, buscador y práctica (respondiendo una pregunta)
+    await pg.goto(url + '#/ruta'); await pg.waitForTimeout(300);
+    await pg.screenshot({ path: path.join(OUT, `pagina-ruta-${w}.png`), fullPage: true });
+    await pg.goto(url + '#/biblioteca'); await pg.waitForTimeout(200);
+    await pg.fill('#f-q', 'hammer'); await pg.waitForTimeout(200);
+    const encontrados = await pg.locator('#resultados .tarjeta-patron .nombre').allTextContents();
+    if (!encontrados.includes('Martillo')) errores.push(`${w}px: el buscador con «hammer» no encuentra Martillo (${encontrados.join(', ')})`);
+    await pg.screenshot({ path: path.join(OUT, `pagina-buscador-${w}.png`) });
+    await pg.click('#f-limpiar');
+    await pg.goto(url + '#/practica'); await pg.waitForTimeout(300);
+    await pg.screenshot({ path: path.join(OUT, `pagina-practica-${w}.png`), fullPage: true });
+    await pg.locator('[data-r1]').first().click();
+    await pg.locator('[data-r2]').first().click(); await pg.waitForTimeout(300);
+    if (!(await pg.locator('.feedback').count())) errores.push(`${w}px: la práctica no muestra la explicación tras responder`);
+    await pg.screenshot({ path: path.join(OUT, `pagina-practica-respondida-${w}.png`), fullPage: true });
     await pg.goto(url + '#/biblioteca'); await pg.waitForTimeout(300);
     await pg.screenshot({ path: path.join(OUT, `pagina-biblioteca-${w}.png`), fullPage: true });
     const det = SOLO || 'hch';

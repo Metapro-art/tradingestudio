@@ -39,6 +39,25 @@
       delete m[id];
       escribir('errores', m);
     },
+    // un acierto resta un error pendiente (al llegar a 0 sale del repaso)
+    reducirError: function (id) {
+      var m = leer('errores', {});
+      if (!m[id]) return;
+      m[id] -= 1;
+      if (m[id] <= 0) delete m[id];
+      escribir('errores', m);
+    },
+
+    // estadísticas acumuladas de práctica: { aciertos, preguntas, mejorRacha }
+    stats: function () { return leer('stats', { aciertos: 0, preguntas: 0, mejorRacha: 0 }); },
+    guardarStats: function (s) { escribir('stats', s); },
+
+    // reto diario: { fecha, respuestas: [{ id, ok1, ok2 }] }
+    reto: function (fecha) {
+      var r = leer('reto', null);
+      return r && r.fecha === fecha ? r : { fecha: fecha, respuestas: [] };
+    },
+    guardarReto: function (r) { escribir('reto', r); },
 
     pref: function (clave, def) { return leer('pref:' + clave, def); },
     setPref: function (clave, valor) { escribir('pref:' + clave, valor); }
