@@ -1,8 +1,14 @@
 # TradingEstudio — reglas del proyecto
 
-Web estática para estudiar 49 patrones de trading con gráficos de velas dibujados. Especificación completa: `prompt-tradingestudio.md` (solo local, está en `.gitignore`: no se publica).
-Repo: `Metapro-art/tradingestudio` (público) · Web: https://metapro-art.github.io/tradingestudio/
+Web estática para estudiar patrones de trading con gráficos de velas dibujados. Especificaciones: `prompt-tradingestudio.md` (base, 49 patrones) y `prompt-nuevos-patrones.md` (secciones 7–10, datos, R:R); ambas solo locales, en `.gitignore`.
 Hablar en español, directo y sin relleno.
+
+## ⚠️ Repos: NADA nuevo al público
+- La web se va a cobrar: lo que llegue a GitHub Pages queda visible gratis.
+- `origin` = `Metapro-art/tradingestudio` (PÚBLICO, Pages en https://metapro-art.github.io/tradingestudio/). **Push bloqueado** (`git remote set-url --push origin NO_PUSH`). La web pública se queda como está hasta montar el acceso pago.
+- `privado` = `Metapro-art/tradingestudio-privado` (PRIVADO). `main` sigue a `privado/main`: todos los commits y pushes van SOLO ahí (`git push`, que ya apunta a `privado`).
+- Nunca quitar el bloqueo ni hacer push a `origin` sin que el usuario lo pida expresamente.
+- Para probar en el celular en la misma wifi: `npx serve -l 3000` y dar la URL con la IP local del PC (por http en la red local el service worker no se activa; es normal).
 
 ## Decisiones técnicas (no cambiar sin preguntar)
 - HTML + CSS + JS puro. Sin frameworks, sin build, sin librerías de gráficos (motor SVG propio).
