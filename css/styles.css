@@ -149,6 +149,8 @@ main.contenedor { flex: 1; padding-top: 20px; padding-bottom: 48px; outline: non
 .det-grafico { margin-top: 18px; padding: 10px 10px 14px; }
 .lienzo { position: relative; width: 100%; touch-action: pan-y; border-radius: 12px; overflow: hidden; }
 .lienzo svg { width: 100%; height: auto; display: block; }
+.variante { margin: 0 4px 8px; font-size: 13.5px; color: var(--sec); }
+.variante b { color: var(--resaltar); }
 .zoom-barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 2px 8px; }
 .zoom-barra .pista { font-size: 12.5px; color: var(--terc); line-height: 1.3; }
 .zoom-botones { display: flex; gap: 6px; flex: none; }
@@ -208,7 +210,8 @@ body.con-grafico-expandido { overflow: hidden; }
 /* ---------- datos de Bulkowski y R:R ---------- */
 .datos-caja { margin-top: 14px; display: grid; gap: 6px; border-color: rgba(96, 165, 250, .35); background: linear-gradient(180deg, rgba(96, 165, 250, .06), transparent 70%), var(--superficie); }
 .datos-caja h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: #93C5FD; margin-bottom: 2px; }
-.dato-principal { font-weight: 700; font-size: 16px; }
+.dato-principal { font-weight: 600; font-size: 15.5px; color: #CBD5E1; }
+.dato-principal:only-of-type, .dato-etq { font-weight: 700; color: var(--texto); }
 .dato-nota { color: var(--resaltar); font-weight: 600; }
 .dato-fuente, .dato-aclaracion { color: var(--sec); font-size: 13px; }
 .dato-aclaracion { font-style: italic; }

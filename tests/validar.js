@@ -75,7 +75,7 @@ function revisarEjemplo(p, ej, esc, err) {
   (ej.annotations || []).forEach(a => {
     const idxs = [];
     if (a.de) idxs.push(a.de[0]); if (a.a) idxs.push(a.a[0]);
-    if (a.i != null) idxs.push(a.i); if (a.indices) idxs.push(...a.indices);
+    if (a.i != null) idxs.push(a.i); if (a.indices) idxs.push(...a.indices); if (a.puntos) idxs.push(...a.puntos.map(q => q[0]));
     if (a.desde != null) idxs.push(a.desde, a.hasta);
     idxs.forEach(i => { if (!(i >= 0 && i < N)) err(`anotación ${a.tipo}: índice ${i} fuera del gráfico`); });
     if (!(a.paso >= 1 && a.paso <= 4)) err(`anotación ${a.tipo}: paso no válido`);
@@ -128,7 +128,9 @@ const DATOS = {
   'bump-and-run-fondo': { tipo: 'formacion', r: [[1, 39, 6]] }, 'bump-and-run-techo': { tipo: 'formacion', r: [[3, 36, 1]] },
   'taza-con-asa': { tipo: 'formacion', r: [[3, 39, 2]] }, 'fondo-redondeado': { tipo: 'formacion', r: [[7, 39, 1]] },
   'rectangulo-alcista': { tipo: 'formacion', r: [[4, 39, 23], [8, 39, 18]] }, 'rectangulo-bajista': { tipo: 'formacion', r: [[14, 36, 20]] },
-  'doble-piso': { tipo: 'enlace' }, 'doble-techo': { tipo: 'enlace' }
+  'doble-piso': { tipo: 'enlace' }, 'doble-techo': { tipo: 'enlace' },
+  'doble-piso-variantes': { tipo: 'formacion', r: [[5, 39, null], [17, 39, null], [20, 39, null], [26, 39, null], [11, 39, 5]] },
+  'doble-techo-variantes': { tipo: 'formacion', r: [[10, 36, null], [12, 36, null], [16, 36, null], [19, 36, null], [8, 36, 2]] }
 };
 const completo = true;   // los 49 base siempre están: un relacionado inexistente y no planificado es un error
 if (!SOLO) {

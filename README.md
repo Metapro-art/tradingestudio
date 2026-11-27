@@ -12,7 +12,8 @@ Cada patrón tiene un gráfico de velas de ejemplo con el patrón dibujado (lín
 - **Como app en Android:** abre la URL en Chrome y toca **«Instalar app»** (arriba a la derecha) o, desde el menú ⋮, «Agregar a pantalla principal». Se abre a pantalla completa y funciona sin conexión.
 
 ## Qué incluye
-- **54 patrones** en 7 secciones: primeras señales, señales de dos velas, secuencias de velas, reversiones, continuaciones, niveles/rupturas y velas con mejor estadística.
+- **62 patrones** en 8 secciones: primeras señales, señales de dos velas, secuencias de velas, reversiones, continuaciones, niveles/rupturas, velas con mejor estadística y formaciones con mejor estadística (Bump-and-Run, Taza con Asa, Fondo Redondeado, Rectángulos y Doble Piso/Techo «Adán y Eva»).
+- **Zoom en los gráficos:** pellizco con dos dedos, desplazamiento, botones − + ⟲ y pantalla completa.
 - **Lo que dicen los datos:** en los patrones medidos por T. Bulkowski (thepatternsite.com, acciones de EE. UU.), su frecuencia o su puesto en desempeño y en fallos, con la aclaración de qué significa.
 - **R:R en cada ejemplo:** entrada, stop y objetivo dibujados en el paso 3, con la relación riesgo/beneficio calculada sobre el gráfico visible.
 - **Orden por robustez** en la Biblioteca: primero los patrones con mejor dato.

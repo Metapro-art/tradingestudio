@@ -80,9 +80,11 @@
   }
   // Valida un ejemplo BAJISTA reflejándolo y aplicando las reglas de su gemelo alcista.
   // textos: los textos de cada regla para la versión bajista, en el mismo orden.
+  // textos también puede ser una función (ej) -> array, para reglas que dependen de la variante
   function validarComo(ej, fnAlcista, textos) {
     var rs = fnAlcista(TE.gen.espejo(ej));
-    rs.forEach(function (r, k) { if (textos && textos[k]) r.regla = textos[k]; });
+    var tx = typeof textos === 'function' ? textos(ej) : textos;
+    rs.forEach(function (r, k) { if (tx && tx[k]) r.regla = tx[k]; });
     return rs;
   }
   function mediaCuerpos(velas, iFin, n) {

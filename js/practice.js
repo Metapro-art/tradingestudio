@@ -16,7 +16,8 @@
   }
 
   // solo entran al quiz las secciones con práctica (las de contexto y herramientas no)
-  function enQuiz(q) { return TE.seccionesPractica().indexOf(q.seccion) >= 0; }
+  // practica: false en el patrón lo saca del quiz (p. ej. las lecciones de variantes Adán y Eva)
+  function enQuiz(q) { return q.practica !== false && TE.seccionesPractica().indexOf(q.seccion) >= 0; }
   function delQuiz() { return TE.ordenados().filter(enQuiz); }
 
   // 3 distractores parecidos: primero gemelos/opuestos (relacionados), luego misma sección, luego mismo nº de velas

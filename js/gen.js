@@ -244,6 +244,7 @@
       if (a.pDesde != null) b.pDesde = m(a.pDesde);
       if (a.pHasta != null) b.pHasta = m(a.pHasta);
       if (a.pMin != null) { b.pMin = m(a.pMax); b.pMax = m(a.pMin); }
+      if (a.puntos) b.puntos = a.puntos.map(mp);
       if (a.entrada != null) b.entrada = m(a.entrada);
       if (a.stop != null) b.stop = m(a.stop);
       if (a.objetivo != null) b.objetivo = m(a.objetivo);
@@ -482,6 +483,7 @@
       ruptura: { i: iR, linea: f.romper, dir: 'arriba' },
       claves: f.claves || {}, iRetesteo: iRet, sesgoEjemplo: 'alcista'
     };
+    if (f.variante) ej.variante = f.variante;   // p. ej. «Adán y Eva»: se muestra junto al gráfico
     var an = [];
     an.push({ tipo: 'nivel', precio: ej.precioInvalidacion, desde: f.iInvDesde != null ? f.iInvDesde : iR - 2, hasta: N - 1, etiqueta: 'Invalidación', color: 'invalidacion', estilo: 'punteada', paso: 3 });
     an.push({ tipo: 'marca', i: iR, lado: 'abajo', texto: 'Ruptura', paso: 3 });

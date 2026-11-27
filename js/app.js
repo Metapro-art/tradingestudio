@@ -31,16 +31,19 @@
   var FUENTE_DATOS = 'T. Bulkowski, thepatternsite.com, acciones de EE. UU.';
   var ACLARACION_DATOS = 'Indica con qué frecuencia o qué tan bien siguió el precio en esa dirección en su estudio; no es la ganancia de una operación y en cripto o forex puede variar.';
   var NOTA_PUESTOS = 'Puestos sobre 39 formaciones con ruptura al alza y 36 con ruptura a la baja, en mercado alcista.';
+  // líneas de la caja: { etq (opcional, en negrita), txt }
   function datosLineas(p) {
     var d = p.datos;
     if (!d) return null;
-    if (d.tipo === 'vela') return [d.resultado + ' en el ' + d.pct + ' % de los casos del estudio' + (d.top ? ' · n.º ' + d.top + ' del top 10 de velas' : '')];
+    var may = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+    if (d.tipo === 'vela') return [{ txt: d.resultado + ' en el ' + d.pct + ' % de los casos del estudio' + (d.top ? ' · n.º ' + d.top + ' del top 10 de velas' : '') }];
     if (d.tipo === 'formacion') {
       return d.rankings.map(function (r) {
-        return 'Puesto ' + r.puesto + ' de ' + r.de + ' en desempeño (1 = mejor)' + (r.fallos != null ? ' · puesto ' + r.fallos + ' en menos fallos' : '') + (r.sentido ? ' — ' + r.sentido : '');
+        var t = 'puesto ' + r.puesto + ' de ' + r.de + ' en desempeño' + (r.fallos != null ? ' · puesto ' + r.fallos + ' en menos fallos' : '');
+        return r.sentido ? { etq: may(r.sentido) + ':', txt: t } : { txt: may(t) };
       });
     }
-    if (d.tipo === 'enlace') return TE.porId(d.id) ? [d.texto] : null;
+    if (d.tipo === 'enlace') return TE.porId(d.id) ? [{ txt: d.texto }] : null;
     return null;
   }
   // texto corto para las tarjetas del orden por robustez
@@ -56,10 +59,10 @@
     if (!lineas) return '';
     var d = p.datos, enlace = d.tipo === 'enlace' ? TE.porId(d.id) : null;
     return '<section class="tarjeta datos-caja" aria-label="Lo que dicen los datos"><h2>Lo que dicen los datos</h2>' +
-      lineas.map(function (l) { return '<p class="dato-principal">' + esc(l) + '</p>'; }).join('') +
+      lineas.map(function (l) { return '<p class="dato-principal">' + (l.etq ? '<span class="dato-etq">' + esc(l.etq) + '</span> ' : '') + esc(l.txt) + '</p>'; }).join('') +
       (d.nota ? '<p class="dato-nota">' + esc(d.nota) + '</p>' : '') +
       (enlace ? '<a class="enlace" href="#/patron/' + enlace.id + '">Ver ' + esc(enlace.nombre) + ' ›</a>' : '') +
-      (d.tipo === 'formacion' ? '<p class="dato-fuente">' + NOTA_PUESTOS + '</p>' : '') +
+      (d.tipo === 'formacion' ? '<p class="dato-fuente">Puesto 1 = el mejor. ' + NOTA_PUESTOS + '</p>' : '') +
       (d.tipo !== 'enlace' ? '<p class="dato-fuente">Fuente: ' + FUENTE_DATOS + '</p><p class="dato-aclaracion">' + ACLARACION_DATOS + '</p>' : '') +
       '</section>';
   }
@@ -240,6 +243,7 @@
 
       '<section class="tarjeta det-grafico" id="det-grafico" aria-label="Gráfico de ejemplo">' +
       barraZoom('d', true) +
+      '<p class="variante" id="ej-variante" hidden></p>' +
       '<div class="lienzo" id="lienzo"></div>' +
       '<p class="paso-texto" id="paso-texto" aria-live="polite"></p>' +
       '<p class="rr-texto" id="rr-texto" hidden></p>' +
@@ -323,6 +327,9 @@
     var t = (est.escenario === 'falla' && k >= 3 && p.pasosFalla) ? p.pasosFalla[k - 3] : p.pasos[k - 1];
     document.getElementById('paso-texto').innerHTML = textoPaso(t);
     document.getElementById('det-grafico').classList.toggle('escenario-falla', est.escenario === 'falla');
+    var $var = document.getElementById('ej-variante');
+    if (est.ej.variante) { $var.innerHTML = 'Este ejemplo: <b>' + esc(est.ej.variante) + '</b> · «Otro ejemplo» cambia la variante'; $var.hidden = false; }
+    else $var.hidden = true;
     // R:R del ejemplo visible (desde el paso 3, cuando hay entrada)
     var rr = (est.ej.annotations || []).filter(function (a) { return a.tipo === 'rr'; })[0];
     var $rr = document.getElementById('rr-texto');

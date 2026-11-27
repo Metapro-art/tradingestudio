@@ -52,4 +52,7 @@ Hablar en español, directo y sin relleno.
 - R:R: las plantillas añaden la anotación `rr` (paso 3) con entrada = cierre de confirmación/ruptura, stop = invalidación y objetivo; `ej.precioEntrada`. En velas solo si hubo confirmación (funciona); en formaciones en ambos escenarios. El detalle muestra «Entrada · Stop · Objetivo → R:R 1 : x».
 - Biblioteca: «Ordenar: Ruta · Robustez (desempeño | menos fallos)»; en robustez, velas por puesto en el top 10 y formaciones por puesto o por fallos, con fuente y aclaración visibles.
 - `ejemploVelas` acepta `patronDespues: true` (el patrón se construye tras el contexto y recibe `ctx.ultima`, p. ej. para medir un gap contra la vela previa).
-- Estado: Fase A ✓ (datos en los existentes, R:R global, sección 7, orden por robustez). Pendiente: B (sección 8), C (motor EMA/volumen/RSI + sección 9), D (sección 10).
+- Fase B ✓: sección 8 (`s8-formaciones-top.js`): Bump-and-Run fondo/techo, Taza con Asa, Fondo Redondeado, Rectángulo alcista (alterna tendencia previa alcista/bajista con la semilla) y bajista, Doble Piso/Techo «Adán y Eva» (la semilla rota las 4 combinaciones; `ej.variante` se muestra sobre el gráfico; validador comprueba la forma de cada mínimo).
+  - Anotación `curva` (`puntos: [[i, precio], …]`, Catmull-Rom) para arcos de taza/fondo. `validarComo` acepta textos como función (reglas que dependen de la variante).
+  - `practica: false` en un patrón lo saca del quiz: las lecciones Adán y Eva no entran (serían ambiguas frente al Doble Piso/Techo).
+- Estado: Fases A y B ✓. Pendiente: C (motor EMA/volumen/RSI + sección 9), D (sección 10).

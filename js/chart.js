@@ -155,11 +155,12 @@
       if (a.tipo === 'resaltar') return [Math.min.apply(null, a.indices), Math.max.apply(null, a.indices)];
       if (a.tipo === 'flecha') return [Math.min(a.de[0], a.a[0]), Math.max(a.de[0], a.a[0])];
       if (a.tipo === 'rr') return [a.i, a.hasta];
+      if (a.tipo === 'curva') return [a.puntos[0][0], a.puntos[a.puntos.length - 1][0]];
       return [a.i, a.i];
     }
     var anots = (ej.annotations || []).filter(function (a) {
       if ((a.paso || 1) > pasoAnot) return false;
-      if (mini) return a.tipo === 'linea' || (a.tipo === 'nivel' && (!a.color || a.color === 'estructura'));
+      if (mini) return a.tipo === 'linea' || a.tipo === 'curva' || (a.tipo === 'nivel' && (!a.color || a.color === 'estructura'));
       if (zoom) { var t = tramoDe(a); if (t[1] < va - 0.5 || t[0] > vb + 0.5) return false; }
       return true;
     });
@@ -277,7 +278,7 @@
       });
 
       // ----- resto, en orden de prioridad para colocar etiquetas -----
-      var prioridad = { marca: 1, flecha: 2, rr: 3, medida: 4, nivel: 5, linea: 6, zona: 7, resaltar: 8 };
+      var prioridad = { marca: 1, flecha: 2, rr: 3, medida: 4, nivel: 5, linea: 6, curva: 7, zona: 8, resaltar: 9 };
       anots.filter(function (a) { return a.tipo !== 'punto'; })
         .sort(function (a1, a2) { return prioridad[a1.tipo] - prioridad[a2.tipo]; })
         .forEach(function (a) {
@@ -337,6 +338,23 @@
               return [caja(rx1 + 4, yE, w, HL, 'izq'), caja(rx0 - 4, yE, w, HL, 'der'), caja(rx0 + rw2 / 2, yE + HL * 0.9, w, HL, 'centro'),
                 caja(rx0 + rw2 / 2, yE - HL * 0.9, w, HL, 'centro'), caja(rx1 + 4, yE + HL * 1.1, w, HL, 'izq'), caja(rx1 + 4, yE - HL * 1.1, w, HL, 'izq')];
             }, paso);
+          } else if (a.tipo === 'curva') {
+            // curva suave (Catmull-Rom → Bézier) por los puntos [i, precio]: arco de una taza o de un fondo redondeado
+            c = col(a.color);
+            var pc = a.puntos.map(function (pt) { return [x(pt[0]), y(pt[1])]; });
+            var dC = 'M' + n1(pc[0][0]) + ' ' + n1(pc[0][1]);
+            for (var kc = 1; kc < pc.length; kc++) {
+              var q0 = pc[kc - 2] || pc[kc - 1], q1 = pc[kc - 1], q2 = pc[kc], q3 = pc[kc + 1] || q2;
+              dC += ' C' + n1(q1[0] + (q2[0] - q0[0]) / 6) + ' ' + n1(q1[1] + (q2[1] - q0[1]) / 6) + ' ' +
+                n1(q2[0] - (q3[0] - q1[0]) / 6) + ' ' + n1(q2[1] - (q3[1] - q1[1]) / 6) + ' ' + n1(q2[0]) + ' ' + n1(q2[1]);
+            }
+            s = '<path d="' + dC + '" fill="none" stroke="' + c + '" stroke-width="' + (mini ? 1.2 : 2) + '" stroke-opacity="0.85" stroke-linecap="round"' + dash(a) + '/>';
+            if (!mini && a.etiqueta) {
+              var bajo = pc.reduce(function (m, pt) { return pt[1] > m[1] ? pt : m; }, pc[0]);
+              etiqueta(texto(a, 'etiqueta'), c, function (w) {
+                return [caja(bajo[0], bajo[1] + HL * 0.9, w, HL, 'centro'), caja(bajo[0], bajo[1] + HL * 1.9, w, HL, 'centro'), caja(bajo[0] + w * 0.6, bajo[1] + HL * 0.9, w, HL, 'centro')];
+              }, paso);
+            }
           } else if (a.tipo === 'medida') {
             c = C.medida;
             var mx = x(a.i) + slot * 0.5 + 5, ya1 = y(a.pDesde), ya2 = y(a.pHasta);
@@ -413,7 +431,7 @@
           if (s) piezas.push({ a: a, s: s });
         });
 
-      var orden = { rr: -1, zona: 0, resaltar: 1, nivel: 2, linea: 3, medida: 4, flecha: 5, punto: 6, marca: 7 };
+      var orden = { rr: -1, zona: 0, resaltar: 1, nivel: 2, curva: 3, linea: 3, medida: 4, flecha: 5, punto: 6, marca: 7 };
       var res = ['<g clip-path="url(#' + clipId + ')">'].concat(piezas.sort(function (p1, p2) { return orden[p1.a.tipo] - orden[p2.a.tipo]; })
         .map(function (pz) { return grupo(pz.a, pz.s); }), ['</g>']);
       etiquetas.forEach(function (e) {
