@@ -7,7 +7,7 @@ Cada patrón tiene un gráfico de velas de ejemplo con el patrón dibujado (lín
 
 ## Cómo abrirlo
 - **En local:** doble clic en `index.html`. No necesita servidor ni instalación.
-- **En línea (versión pública antigua, congelada):** https://metapro-art.github.io/tradingestudio/ — el contenido nuevo NO se publica ahí (repo privado `Metapro-art/tradingestudio-privado`).
+- **En línea:** https://metapro-art.github.io/tradingestudio/
 - **En el celular, en la misma wifi:** `npx serve -l 3000` en esta carpeta y abre `http://<IP-del-PC>:3000`.
 - **Como app en Android:** abre la URL en Chrome y toca **«Instalar app»** (arriba a la derecha) o, desde el menú ⋮, «Agregar a pantalla principal». Se abre a pantalla completa y funciona sin conexión.
 
