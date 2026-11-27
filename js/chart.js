@@ -315,7 +315,7 @@
             c = col(a.color);
             var xa = x(a.de[0]), ya = y(a.de[1]), xb = x(a.a[0]), pb = a.a[1];
             if (a.extender != null) {
-              pb = a.de[1] + (a.a[1] - a.de[1]) * (a.extender - a.de[0]) / (a.a[0] - a.de[0]);
+              pb = a.a[0] === a.de[0] ? a.de[1] : a.de[1] + (a.a[1] - a.de[1]) * (a.extender - a.de[0]) / (a.a[0] - a.de[0]);
               xb = x(a.extender);
             }
             var ybl = y(pb);

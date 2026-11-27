@@ -18,7 +18,7 @@ const CAMPOS = ['id', 'seccion', 'orden', 'nombre', 'nombreEn', 'tipo', 'sesgo',
   'reglas', 'contexto', 'confirmacion', 'invalidacion', 'objetivo', 'direccion', 'errores', 'relacionados', 'pasos'];
 
 const dec2 = x => Math.abs(x * 100 - Math.round(x * 100)) < 1e-6;
-const enLinea = (r, i) => r.de[1] + (r.a[1] - r.de[1]) * (i - r.de[0]) / (r.a[0] - r.de[0]);
+const enLinea = (r, i) => r.a[0] === r.de[0] ? r.de[1] : r.de[1] + (r.a[1] - r.de[1]) * (i - r.de[0]) / (r.a[0] - r.de[0]);
 
 function revisarEjemplo(p, ej, esc, err) {
   const c = ej.candles, N = c.length;

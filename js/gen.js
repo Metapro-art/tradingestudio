@@ -387,7 +387,7 @@
       sesgoEjemplo: 'alcista'
     };
     var an = [{ tipo: 'resaltar', indices: idx(i0, i1), paso: 2 }];
-    an.push({ tipo: 'nivel', precio: ej.precioInvalidacion, desde: i0, hasta: N - 1, etiqueta: cfg.etiquetaInvalidacion || 'Invalidación', etiquetaCorta: cfg.etiquetaInvalidacionCorta, color: 'invalidacion', estilo: 'punteada', paso: cfg.pasoInvalidacion || 3 });
+    an.push({ tipo: 'nivel', precio: ej.precioInvalidacion, desde: i0, hasta: N - 1, etiqueta: cfg.etiquetaInvalidacion || 'Invalidación', etiquetaCorta: cfg.etiquetaInvalidacionCorta, etiquetaEspejo: cfg.etiquetaInvalidacionEspejo, color: 'invalidacion', estilo: 'punteada', paso: cfg.pasoInvalidacion || 3 });
     if (esc === 'funciona') {
       an.push({ tipo: 'marca', i: iC, lado: 'abajo', texto: 'Confirmación', paso: 3 });
       an.push({ tipo: 'flecha', de: [iC, velas[iC].c], a: [Math.min(N - 1, iC + 4), objetivo], color: 'alcista', etiqueta: 'Objetivo', paso: 3 });

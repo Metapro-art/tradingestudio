@@ -78,6 +78,13 @@
     }
     return best ? { de: [best.i, best.pi], a: [best.j, best.pj] } : null;
   }
+  // Valida un ejemplo BAJISTA reflejándolo y aplicando las reglas de su gemelo alcista.
+  // textos: los textos de cada regla para la versión bajista, en el mismo orden.
+  function validarComo(ej, fnAlcista, textos) {
+    var rs = fnAlcista(TE.gen.espejo(ej));
+    rs.forEach(function (r, k) { if (textos && textos[k]) r.regla = textos[k]; });
+    return rs;
+  }
   function mediaCuerpos(velas, iFin, n) {
     var s = 0, m = 0;
     for (var i = Math.max(0, iFin - n); i < iFin; i++) { s += cuerpo(velas[i]); m++; }
@@ -146,6 +153,7 @@
     pendiente: pendiente, tendenciaBajista: tendenciaBajista, tendenciaAlcista: tendenciaAlcista,
     maxH: maxH, minL: minL, cierraMas: cierraMas, tocaPrecio: tocaPrecio, regla: regla,
     enLinea: enLinea, pendienteLinea: pendienteLinea, toques: toques, respetaLinea: respetaLinea,
-    rupturaPorCierre: rupturaPorCierre, rectaExtrema: rectaExtrema, mediaCuerpos: mediaCuerpos
+    rupturaPorCierre: rupturaPorCierre, rectaExtrema: rectaExtrema, mediaCuerpos: mediaCuerpos,
+    validarComo: validarComo
   };
 })(globalThis.TE = globalThis.TE || {});
