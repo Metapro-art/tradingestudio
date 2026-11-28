@@ -21,6 +21,7 @@ var ARCHIVOS = [
   './js/patterns/s7-velas-top.js',
   './js/patterns/s8-formaciones-top.js',
   './js/patterns/s9-contexto.js',
+  './js/patterns/s10-riesgo.js',
   './js/storage.js',
   './js/practice.js',
   './js/app.js',

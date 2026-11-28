@@ -15,7 +15,7 @@ Hablar en español, directo y sin relleno.
   - nada de `fetch()` ni `<script type="module">`; scripts clásicos en el orden de `index.html`;
   - cada JS es una IIFE: `(function (TE) { ... })(globalThis.TE = globalThis.TE || {});`
   - rutas SIEMPRE relativas (`css/styles.css`, nunca `/css/...`).
-- Router por hash: `#/ruta`, `#/biblioteca`, `#/patron/<id>`, `#/practica`.
+- Router por hash: `#/ruta`, `#/biblioteca`, `#/patron/<id>`, `#/herramienta/<id>`, `#/practica`. Los enlaces se arman con `enlace(p)` en `app.js` (`TE.ui.enlace`): herramientas → `#/herramienta/`, el resto → `#/patron/`.
 - `localStorage` siempre con try/catch (`js/storage.js`).
 - **Tema oscuro en toda la web** («nada de blanco»; decisión del usuario del 27-11-2026, sustituye los colores claros de la sección 9 del prompt). Variables en `:root` de `css/styles.css`; el gráfico usa `TEMAS.oscuro` en `js/chart.js` (fondo `#111821` = `--superficie`).
 - Mobile-first: sin scroll horizontal a 320/360/390 px y objetivos táctiles ≥ 40 px (lo comprueba `tests/capturas.js`). Pie: «Contenido educativo. No es asesoría financiera.»
@@ -63,4 +63,8 @@ Hablar en español, directo y sin relleno.
   - `ej.marcoMayor` (multi-temporalidad): velas agregadas de 4 en 4 alineadas al final, con sus anotaciones; el detalle dibuja dos gráficos (`#lienzo-mayor` + `#lienzo`). `ej.confluencia = [{ punto, ok }]` (calculado sobre el gráfico) → semáforo en el detalle desde el paso 3 (5 verde, 3–4 amarillo, ≤ 2 rojo).
   - Fibonacci: stop en el 78,6 % y objetivo en la extensión del 127,2 % (con el máximo del impulso el R:R quedaba < 1). Multi-temporalidad: objetivo 2:1.
   - `tests/capturas.js` captura también el detalle de multi-temporalidad y de confluencia (comprueba que el semáforo alterna 5/5 y 2/5).
-- Estado: Fases A, B y C ✓. Pendiente: D (sección 10: calculadora-posicion, simulador-expectativa, vista `#/herramienta/<id>`).
+- Fase D ✓: sección 10 «Gestión de riesgo» (`s10-riesgo.js`, `practica: false`), tipo `Herramienta`: `calculadora-posicion` y `simulador-expectativa`.
+  - Cálculos puros en `TE.riesgo` (`posicion`, `simular` con semilla, `expectativa`, `leerNumero` acepta «1,5» y miles «10.000» solo en el capital, `fmt` en español). `validar.js` prueba los cálculos (ejemplo 1.000 / 1 % / 100 / 95 / 110 → cantidad 2, R:R 2; 40 % y R:R 2,5 → +0,4 R; casos 0 % y 100 %; errores de entrada; tiempo del caso 1000 × 1000).
+  - Una herramienta no tiene `build`/`validar`: trae `montar(contenedor)` (su formulario y resultados) y `miniatura` (SVG para Biblioteca/Relacionados). `vistaHerramienta` en `app.js` pone cabecera, Qué es, Cómo usarla, Errores, Relacionados, «Marcar como estudiado» y la navegación de la ruta. Entradas guardadas en prefs `herr:calculadora` / `herr:simulador` (+ semilla).
+  - En la Ruta, los nodos de herramienta llevan la clase `.herramienta` (círculo discontinuo). `capturas.js` usa las dos herramientas de verdad (valores de ejemplo, errores, aviso de apalancamiento, «Otra simulación», expectativa negativa) y no las incluye en los PNG de gráficos.
+- Estado: Fases A, B, C y D ✓ (75 de 75). El prompt de nuevos patrones queda completo.

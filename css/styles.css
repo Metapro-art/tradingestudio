@@ -336,6 +336,57 @@ body.con-grafico-expandido { overflow: hidden; }
 @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .te-nueva { animation: none; } }
 
+/* ---------- herramientas (sección 10) ---------- */
+.nodo.herramienta .circulo { border-style: dashed; border-color: var(--resaltar); color: var(--resaltar); }
+.nodo.herramienta.hecho .circulo { border-style: solid; border-color: var(--alcista); color: #06210F; }
+.h-intro { color: var(--sec); margin-top: 10px; }
+.herramienta { display: grid; gap: 16px; margin-top: 14px; }
+.h-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.h-campo { display: grid; gap: 4px; min-width: 0; }
+.h-etq { font-size: 12.5px; font-weight: 600; color: var(--sec); }
+.h-campo input {
+  width: 100%; min-height: var(--toque); padding: 8px 12px; border-radius: var(--radio-s); border: 1px solid var(--borde-fuerte);
+  background: var(--fondo); color: var(--texto); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums;
+}
+.h-campo input:focus { outline: 2px solid var(--acento); outline-offset: 1px; border-color: transparent; }
+.h-ayuda { font-size: 12px; color: var(--terc); }
+.h-form > .boton, .h-botones { grid-column: 1 / -1; }
+.h-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.h-res { display: grid; gap: 12px; min-width: 0; }
+.h-resumen { display: flex; gap: 14px; align-items: center; }
+.h-barra { flex: none; }
+.h-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; flex: 1; min-width: 0; }
+.h-dato { background: var(--superficie-2); border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
+.h-dato b { font-size: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.h-dato.grande b { font-size: 26px; color: var(--acento); }
+.h-dato.pos b { color: var(--alcista-texto); }
+.h-dato.neg b { color: var(--bajista-texto); }
+.h-nota { font-size: 12.5px; color: var(--sec); }
+.h-nota-p { font-size: 13.5px; color: var(--sec); }
+.h-error { color: var(--bajista-texto); background: var(--tinte-bajista); border: 1px solid #5B2228; border-radius: var(--radio-s); padding: 10px 12px; }
+.h-aviso { color: var(--resaltar); background: #2A2210; border: 1px solid #5C4713; border-radius: var(--radio-s); padding: 10px 12px; font-size: 14px; }
+.h-formula { background: var(--fondo); border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 10px 12px; display: grid; gap: 4px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.h-expectativa { background: var(--superficie-2); border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 12px 14px; display: grid; gap: 2px; }
+.h-expectativa.pos { background: var(--tinte-alcista); border-color: #1E5A3C; }
+.h-expectativa.neg { background: var(--tinte-bajista); border-color: #5B2228; }
+.h-grande { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.h-expectativa.pos .h-grande { color: var(--alcista-texto); }
+.h-expectativa.neg .h-grande { color: var(--bajista-texto); }
+.h-formula-l { color: #CBD5E1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.h-curvas { width: 100%; height: auto; display: block; background: var(--fondo); border: 1px solid var(--borde); border-radius: var(--radio-s); }
+.h-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--sec); }
+.h-leyenda span::before { content: ''; display: inline-block; width: 16px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+.h-leyenda .l-med::before { border-color: #4ADE80; }
+.h-leyenda .l-p5::before { border-color: #F87171; border-top-style: dashed; }
+.h-leyenda .l-p95::before { border-color: #C4B5FD; border-top-style: dashed; }
+.h-leyenda .l-sim::before { border-color: rgba(96, 165, 250, .45); border-top-width: 1px; }
+.h-leyenda .l-base::before { border-color: #94A3B8; border-top-style: dotted; border-top-width: 2px; }
+@media (max-width: 400px) { .h-resumen { flex-direction: column; align-items: stretch; } .h-barra { align-self: center; } }
+@media (min-width: 980px) {
+  .herramienta { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); align-items: start; }
+  .h-form { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ---------- pie ---------- */
 .pie { border-top: 1px solid var(--borde); color: var(--terc); font-size: 13px; padding: 18px 0 calc(18px + env(safe-area-inset-bottom)); text-align: center; }
 

@@ -13,7 +13,10 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function sesgoTxt(s) { return s === 'alcista' ? 'Alcista' : s === 'bajista' ? 'Bajista' : 'Neutral'; }
-  function velasTxt(p) { return p.velas ? p.velas + (p.velas === 1 ? ' vela' : ' velas') : 'Formación'; }
+  function velasTxt(p) { return p.velas ? p.velas + (p.velas === 1 ? ' vela' : ' velas') : p.tipo === 'Contexto' || p.tipo === 'Herramienta' ? '' : 'Formación'; }
+  function esHerramienta(p) { return !!p && p.tipo === 'Herramienta'; }
+  // las herramientas (sección 10) tienen su propia vista
+  function enlace(p) { return (esHerramienta(p) ? '#/herramienta/' : '#/patron/') + encodeURIComponent(p.id); }
   function seccion(n) { return TE.secciones.filter(function (s) { return s.n === n; })[0] || { n: n, titulo: '' }; }
   function nuevaSemilla() { return 1 + Math.floor(Math.random() * 999999); }
   function textoPaso(t) {
@@ -23,7 +26,7 @@
 
   var miniCache = {};
   function mini(p) {
-    if (!miniCache[p.id]) miniCache[p.id] = TE.chartSVG(TE.ejemplo(p, 12, {}), { mini: true, sesgo: p.sesgo });
+    if (!miniCache[p.id]) miniCache[p.id] = esHerramienta(p) ? (p.miniatura || '') : TE.chartSVG(TE.ejemplo(p, 12, {}), { mini: true, sesgo: p.sesgo });
     return miniCache[p.id];
   }
 
@@ -69,9 +72,9 @@
 
   function tarjeta(p, conDato) {
     var chip = conDato === true ? datosChip(p) : '';   // ojo: .map(tarjeta) pasa el índice como 2.º argumento
-    return '<a class="tarjeta-patron" href="#/patron/' + encodeURIComponent(p.id) + '">' +
+    return '<a class="tarjeta-patron" href="' + enlace(p) + '">' +
       '<span class="miniatura">' + mini(p) + '</span>' +
-      '<span class="txt"><span class="etiqueta ' + p.sesgo + '">' + esc(p.tipo) + ' · ' + esc(sesgoTxt(p.sesgo)) + '</span>' +
+      '<span class="txt"><span class="etiqueta ' + p.sesgo + '">' + esc(p.tipo) + (esHerramienta(p) ? '' : ' · ' + esc(sesgoTxt(p.sesgo))) + '</span>' +
       (S.esEstudiado(p.id) ? '<span class="visto" title="Estudiado">✓</span>' : '') +
       '<span class="nombre" style="display:block">' + esc(p.nombre) + '</span>' +
       (chip ? '<span class="dato-chip">' + esc(chip) + '</span>' : '<span class="resumen">' + esc(p.resumen) + '</span>') + '</span>' +
@@ -93,7 +96,7 @@
       '<svg class="camino-linea" viewBox="0 0 100 ' + alto + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '"/></svg>';
     ps.forEach(function (p, k) {
       var hecho = !!est[p.id];
-      html += '<a class="nodo' + (hecho ? ' hecho' : '') + '" href="#/patron/' + p.id + '" style="left:' + pts[k].x + '%;top:' + pts[k].y + 'px" ' +
+      html += '<a class="nodo' + (hecho ? ' hecho' : '') + (esHerramienta(p) ? ' herramienta' : '') + '" href="' + enlace(p) + '" style="left:' + pts[k].x + '%;top:' + pts[k].y + 'px" ' +
         'aria-label="' + esc(p.nombre) + (hecho ? ' (estudiado)' : ' (pendiente)') + '">' +
         '<span class="circulo" aria-hidden="true">' + (hecho ? '✓' : (k + 1)) + '</span><span class="nodo-nombre">' + esc(p.nombre) + '</span></a>';
     });
@@ -104,7 +107,7 @@
     var orden = TE.ordenados(), est = S.estudiados();
     var hechos = orden.filter(function (p) { return est[p.id]; }).length;
     var html = '<h1 class="titulo-vista">Ruta de aprendizaje</h1><p class="subtitulo-vista">' + hechos + ' de ' + orden.length +
-      ' patrones estudiados. Sigue el orden: cada sección se apoya en la anterior.</p>';
+      ' lecciones estudiadas. Sigue el orden: cada sección se apoya en la anterior.</p>';
     TE.secciones.forEach(function (s) {
       var ps = orden.filter(function (p) { return p.seccion === s.n; });
       if (!ps.length) return;
@@ -132,7 +135,7 @@
       if (f.seccion && String(p.seccion) !== f.seccion) return false;
       if (f.tipo && p.tipo !== f.tipo) return false;
       if (f.sesgo && p.sesgo !== f.sesgo) return false;
-      if (f.velas && (f.velas === 'f' ? p.velas !== null : String(p.velas) !== f.velas)) return false;
+      if (f.velas && (f.velas === 'f' ? (p.velas !== null || !velasTxt(p)) : String(p.velas) !== f.velas)) return false;
       var texto = normalizar(p.nombre + ' ' + p.nombreEn + ' ' + p.id.replace(/-/g, ' '));
       return terminos.every(function (t) { return texto.indexOf(t) >= 0; });
     });
@@ -149,7 +152,7 @@
     var tipos = TIPOS.filter(function (t) { return todos.some(function (p) { return p.tipo === t; }); });
     var nVelas = [1, 2, 3, 4, 5].filter(function (n) { return todos.some(function (p) { return p.velas === n; }); });
     $app.innerHTML = '<h1 class="titulo-vista">Biblioteca</h1><p class="subtitulo-vista">' + todos.length +
-      ' patrones. Toca uno para ver su gráfico, cómo reconocerlo y hacia dónde suele ir el precio.</p>' +
+      ' lecciones. Toca una para ver su gráfico, cómo reconocerla y hacia dónde suele ir el precio.</p>' +
       '<div class="filtros tarjeta">' +
       '<label class="buscador"><span class="sr">Buscar</span><input type="search" id="f-q" placeholder="Buscar en español o inglés (p. ej. «hammer»)" value="' + esc(f.q) + '" autocomplete="off"></label>' +
       '<div class="selects">' +
@@ -221,6 +224,7 @@
 
   function vistaDetalle(id) {
     var p = TE.porId(id);
+    if (esHerramienta(p)) { location.replace(enlace(p)); return; }
     if (!p) {
       $app.innerHTML = '<section class="vacio tarjeta"><h1>Patrón no encontrado</h1><a class="boton" href="#/biblioteca">Volver a la Biblioteca</a></section>';
       return;
@@ -239,7 +243,7 @@
       '<header class="det-cabecera"><h1>' + esc(p.nombre) + '</h1><p class="en">' + esc(p.nombreEn) + '</p>' +
       '<div class="chips"><span class="chip">' + p.seccion + '. ' + esc(sec.titulo) + '</span>' +
       '<span class="chip">' + esc(p.tipo) + '</span><span class="chip ' + p.sesgo + '">' + esc(sesgoTxt(p.sesgo)) + '</span>' +
-      '<span class="chip">' + velasTxt(p) + '</span><span class="chip">Fuerza ' + esc(p.fuerza) + '</span></div></header>' +
+      (velasTxt(p) ? '<span class="chip">' + velasTxt(p) + '</span>' : '') + '<span class="chip">Fuerza ' + esc(p.fuerza) + '</span></div></header>' +
 
       '<section class="tarjeta det-grafico" id="det-grafico" aria-label="Gráfico de ejemplo">' +
       barraZoom('d', true) +
@@ -278,8 +282,8 @@
       '</div>' +
 
       '<div class="acciones-det"><button class="boton" id="b-estudiado"></button><nav class="nav-det" aria-label="Orden de la ruta">' +
-      (ant ? '<a class="boton" href="#/patron/' + ant.id + '">‹ ' + esc(ant.nombre) + '</a>' : '') +
-      (sig ? '<a class="boton" href="#/patron/' + sig.id + '">' + esc(sig.nombre) + ' ›</a>' : '') +
+      (ant ? '<a class="boton" href="' + enlace(ant) + '">‹ ' + esc(ant.nombre) + '</a>' : '') +
+      (sig ? '<a class="boton" href="' + enlace(sig) + '">' + esc(sig.nombre) + ' ›</a>' : '') +
       '</nav></div>';
 
     document.getElementById('b-ant').onclick = function () { irPaso(est.paso - 1); };
@@ -638,6 +642,42 @@
     }, 120);
   });
 
+  // ---------- Herramientas (sección 10): vista propia; cada una monta su formulario con p.montar ----------
+  function vistaHerramienta(id) {
+    var p = TE.porId(id);
+    if (!esHerramienta(p)) {
+      if (p) { location.replace(enlace(p)); return null; }
+      $app.innerHTML = '<section class="vacio tarjeta"><h1>Herramienta no encontrada</h1><a class="boton" href="#/biblioteca">Volver a la Biblioteca</a></section>';
+      return null;
+    }
+    var sec = seccion(p.seccion), orden = TE.ordenados(), pos = orden.indexOf(p);
+    var ant = orden[pos - 1], sig = orden[pos + 1];
+    var rel = (p.relacionados || []).map(TE.porId).filter(Boolean);
+    var lista = function (arr) { return '<ul>' + arr.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; };
+    $app.innerHTML =
+      '<a class="volver" href="#/biblioteca">‹ Biblioteca</a>' +
+      '<header class="det-cabecera"><h1>' + esc(p.nombre) + '</h1><p class="en">' + esc(p.nombreEn) + '</p>' +
+      '<div class="chips"><span class="chip">' + p.seccion + '. ' + esc(sec.titulo) + '</span><span class="chip">Herramienta</span></div>' +
+      '<p class="h-intro">' + esc(p.resumen) + '</p></header>' +
+      '<div id="herramienta"></div>' +
+      '<div class="bloques">' +
+      '<section class="tarjeta bloque"><h2>Qué es</h2><p>' + esc(p.queEs) + '</p></section>' +
+      '<section class="tarjeta bloque"><h2>Cómo usarla</h2>' + lista(p.reglas) + '</section>' +
+      '<section class="tarjeta bloque ancho"><h2>Errores comunes</h2>' + lista(p.errores) + '</section>' +
+      (rel.length ? '<section class="tarjeta bloque ancho"><h2>Relacionados</h2><div class="rejilla">' + rel.map(tarjeta).join('') + '</div></section>' : '') +
+      '</div>' +
+      '<div class="acciones-det"><button class="boton" id="b-estudiado"></button><nav class="nav-det" aria-label="Orden de la ruta">' +
+      (ant ? '<a class="boton" href="' + enlace(ant) + '">‹ ' + esc(ant.nombre) + '</a>' : '') +
+      (sig ? '<a class="boton" href="' + enlace(sig) + '">' + esc(sig.nombre) + ' ›</a>' : '') +
+      '</nav></div>';
+    var be = document.getElementById('b-estudiado');
+    var marcar = function () { var si = S.esEstudiado(p.id); be.textContent = si ? '✓ Estudiado' : 'Marcar como estudiado'; be.classList.toggle('hecho', si); };
+    be.onclick = function () { S.marcarEstudiado(p.id, !S.esEstudiado(p.id)); marcar(); };
+    marcar();
+    p.montar(document.getElementById('herramienta'));
+    return p;
+  }
+
   // ---------- router ----------
   function marcarPestana(t) {
     Array.prototype.forEach.call(document.querySelectorAll('.pestanas a'), function (a) {
@@ -655,24 +695,26 @@
     document.body.classList.remove('con-grafico-expandido');
     try { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); } catch (er) { /* sin API */ }
     if (v !== 'patron') est = null;
-    marcarPestana(v === 'patron' ? 'biblioteca' : v);
+    marcarPestana(v === 'patron' || v === 'herramienta' ? 'biblioteca' : v);
+    var herr = null;
     try {
       if (v === 'biblioteca') vistaBiblioteca();
       else if (v === 'patron') vistaDetalle(decodeURIComponent(partes[1] || ''));
+      else if (v === 'herramienta') herr = vistaHerramienta(decodeURIComponent(partes[1] || ''));
       else if (v === 'practica') TE.practica.montar($app);
       else { v = 'ruta'; vistaRuta(); }
     } catch (err) {
       $app.innerHTML = '<p class="aviso">Algo falló al dibujar esta vista: ' + esc(err.message) + '</p>';
       if (window.console) console.error(err);
     }
-    var titulo = v === 'patron' && est ? est.p.nombre : v === 'biblioteca' ? 'Biblioteca' : v === 'practica' ? 'Práctica' : 'Ruta de aprendizaje';
+    var titulo = v === 'patron' && est ? est.p.nombre : herr ? herr.nombre : v === 'biblioteca' ? 'Biblioteca' : v === 'practica' ? 'Práctica' : 'Ruta de aprendizaje';
     document.title = titulo + ' · TradingEstudio';
-    var volverABiblio = v === 'biblioteca' && vistaActual === 'patron';
+    var volverABiblio = v === 'biblioteca' && (vistaActual === 'patron' || vistaActual === 'herramienta');
     vistaActual = v;
     window.scrollTo(0, volverABiblio ? scrollBiblio : 0);
   }
 
-  TE.ui = { esc: esc, sesgoTxt: sesgoTxt, tarjeta: tarjeta, mini: mini, barraZoom: barraZoom, zoomable: zoomable, conectarBotonesZoom: conectarBotonesZoom };
+  TE.ui = { esc: esc, sesgoTxt: sesgoTxt, tarjeta: tarjeta, mini: mini, enlace: enlace, barraZoom: barraZoom, zoomable: zoomable, conectarBotonesZoom: conectarBotonesZoom };
 
   // Si se registran patrones o secciones después de la carga (p. ej. contenido de pago tras el login),
   // vuelve a dibujar la vista actual sin mover el scroll.

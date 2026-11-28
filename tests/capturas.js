@@ -31,7 +31,9 @@ async function lanzar() {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await lanzar();
   const page = await browser.newPage();
-  const lista = TE.ordenados().filter(p => !SOLO || p.id === SOLO);
+  const lista = TE.ordenados().filter(p => p.tipo !== 'Herramienta' && (!SOLO || p.id === SOLO));
+  const herramientas = TE.ordenados().filter(p => p.tipo === 'Herramienta' && (!SOLO || p.id === SOLO));
+  const ruta = p => (p.tipo === 'Herramienta' ? '#/herramienta/' : '#/patron/') + p.id;
 
   for (const p of lista) {
     for (const [vista, ancho] of Object.entries(ANCHOS)) {
@@ -65,7 +67,7 @@ async function lanzar() {
   // páginas reales por file:// + errores de consola
   const errores = [], avisos = [];
   const url = pathToFileURL(path.join(RAIZ, 'index.html')).href;
-  const rutas = ['#/ruta', '#/biblioteca', '#/practica'].concat(TE.ordenados().map(p => '#/patron/' + p.id));
+  const rutas = ['#/ruta', '#/biblioteca', '#/practica'].concat(TE.ordenados().map(ruta));
   const movil = [];
   for (const [w, h] of [[320, 640], [360, 740], [390, 844], [1280, 900]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 640, isMobile: w < 640 });
@@ -120,6 +122,37 @@ async function lanzar() {
     await pg.screenshot({ path: path.join(OUT, `pagina-practica-respondida-${w}.png`), fullPage: true });
     await pg.goto(url + '#/biblioteca'); await pg.waitForTimeout(300);
     await pg.screenshot({ path: path.join(OUT, `pagina-biblioteca-${w}.png`), fullPage: true });
+    // herramientas (sección 10): se usan de verdad y se comprueba el resultado
+    for (const h of herramientas) {
+      await pg.goto(url + '#/herramienta/' + h.id); await pg.waitForTimeout(300);
+      if (h.id === 'calculadora-posicion') {
+        await pg.click('#hc-reset'); await pg.waitForTimeout(100);
+        const t = (await pg.locator('#hc-res').textContent()).replace(/\s+/g, ' ');
+        if (!/Cantidad\s*2(?![\d,.])/.test(t) || !/1 : 2,00/.test(t)) errores.push(`${w}px: la calculadora no da cantidad 2 y R:R 1 : 2 con los valores de ejemplo (${t.slice(0, 120)})`);
+        await pg.screenshot({ path: path.join(OUT, `pagina-herramienta-${h.id}-${w}.png`), fullPage: true });
+        await pg.fill('#hc-stop', '100'); await pg.waitForTimeout(100);
+        if (!(await pg.locator('#hc-res .h-error').count())) errores.push(`${w}px: la calculadora no avisa con entrada = stop`);
+        await pg.fill('#hc-stop', '99,9'); await pg.fill('#hc-objetivo', ''); await pg.waitForTimeout(100);
+        if (!(await pg.locator('#hc-res .h-aviso').count())) errores.push(`${w}px: la calculadora no avisa del apalancamiento con un stop muy cercano`);
+        await pg.screenshot({ path: path.join(OUT, `pagina-herramienta-${h.id}-aviso-${w}.png`), fullPage: true });
+        await pg.click('#hc-reset');
+      } else if (h.id === 'simulador-expectativa') {
+        await pg.click('#hs-reset'); await pg.waitForTimeout(300);
+        const t = (await pg.locator('#hs-res').textContent()).replace(/\s+/g, ' ');
+        if (!/\+0,40 R/.test(t)) errores.push(`${w}px: el simulador no muestra +0,40 R con 40 % y R:R 2,5 (${t.slice(0, 120)})`);
+        const nCurvas = await pg.locator('#hs-res svg.h-curvas path').count();
+        if (nCurvas < 200) errores.push(`${w}px: el simulador dibuja ${nCurvas} trazos (se esperaban 200 curvas + 3 percentiles)`);
+        await pg.screenshot({ path: path.join(OUT, `pagina-herramienta-${h.id}-${w}.png`), fullPage: true });
+        const antes = await pg.locator('#hs-res svg.h-curvas').innerHTML();
+        await pg.click('#hs-otra'); await pg.waitForTimeout(200);
+        if (antes === await pg.locator('#hs-res svg.h-curvas').innerHTML()) errores.push(`${w}px: «Otra simulación» no cambia las curvas`);
+        await pg.fill('#hs-acierto', '30'); await pg.fill('#hs-rr', '1,5'); await pg.waitForTimeout(400);
+        if (!(await pg.locator('#hs-res .h-expectativa.neg').count())) errores.push(`${w}px: con 30 % y R:R 1,5 la expectativa debería salir negativa`);
+        await pg.screenshot({ path: path.join(OUT, `pagina-herramienta-${h.id}-negativa-${w}.png`), fullPage: true });
+        await pg.click('#hs-reset');
+      }
+    }
+    if (SOLO && herramientas.length) { await ctx.close(); continue; }
     const det = SOLO || 'hch';
     await pg.goto(url + '#/patron/' + det); await pg.waitForTimeout(300);
     await pg.screenshot({ path: path.join(OUT, `pagina-detalle-${det}-${w}.png`), fullPage: true });

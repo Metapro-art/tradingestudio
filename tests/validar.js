@@ -184,6 +184,12 @@ if (!SOLO) {
       if (esp.tipo === 'enlace' && !PLANIFICADOS.includes(d.id) && !TE.porId(d.id)) errCat.push(`${p.id}: enlace a «${d.id}», que no existe`);
     }
     if (!['alcista', 'bajista', 'neutral'].includes(p.sesgo)) errCat.push(`${p.id}: sesgo no válido`);
+    if (p.tipo === 'Herramienta') {
+      if (p.seccion !== 10) errCat.push(`${p.id}: las herramientas van en la sección 10`);
+      if (typeof p.montar !== 'function') errCat.push(`${p.id}: falta montar(contenedor)`);
+      if (!/^<svg/.test(p.miniatura || '')) errCat.push(`${p.id}: falta la miniatura SVG`);
+      return;
+    }
     if (!['baja', 'media', 'alta'].includes(p.fuerza)) errCat.push(`${p.id}: fuerza no válida`);
     if (!['↑', '↓', '↔'].includes(p.direccion && p.direccion.flecha)) errCat.push(`${p.id}: flecha no válida`);
   });
@@ -200,7 +206,70 @@ if (!SOLO) {
 }
 const t0 = Date.now();
 
+// herramientas (sección 10): no tienen gráfico de velas; se prueban sus cálculos
+const CAMPOS_H = ['id', 'seccion', 'orden', 'nombre', 'nombreEn', 'tipo', 'resumen', 'queEs', 'reglas', 'errores', 'relacionados'];
+const cerca = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
+function revisarHerramienta(p) {
+  const fallos = [], Rg = TE.riesgo;
+  CAMPOS_H.forEach(k => { if (p[k] == null || p[k] === '') fallos.push(`falta el campo «${k}»`); });
+  (p.relacionados || []).forEach(id => { if (!TE.porId(id)) fallos.push(`relacionado «${id}» no existe`); });
+  if (!Rg) fallos.push('falta TE.riesgo');
+  else if (p.id === 'calculadora-posicion') {
+    // ejemplo del enunciado: 1.000 de capital, 1 %, entrada 100, stop 95, objetivo 110
+    let r = Rg.posicion({ capital: 1000, riesgoPct: 1, entrada: 100, stop: 95, objetivo: 110 });
+    if (!r.ok || !cerca(r.cantidad, 2) || !cerca(r.valor, 200) || !cerca(r.perdidaMax, 10) || !cerca(r.rr, 2) || !cerca(r.ganancia, 20) || r.lado !== 'compra')
+      fallos.push(`compra: resultado inesperado ${JSON.stringify(r)}`);
+    r = Rg.posicion({ capital: 5000, riesgoPct: 2, entrada: 50, stop: 52, objetivo: 44 });   // venta
+    if (!r.ok || !cerca(r.cantidad, 50) || !cerca(r.perdidaMax, 100) || !cerca(r.rr, 3) || r.lado !== 'venta') fallos.push(`venta: resultado inesperado ${JSON.stringify(r)}`);
+    r = Rg.posicion({ capital: 1000, riesgoPct: 1, entrada: 100, stop: 99.9 });   // stop muy cerca: posición mayor que el capital
+    if (!r.ok || !(r.apalancamiento > 1) || r.rr != null) fallos.push('stop cercano: debería avisar de apalancamiento y no dar R:R sin objetivo');
+    // propiedad: la pérdida máxima es siempre capital × riesgo %
+    const rng = TE.gen.crearRng(7);
+    for (let k = 0; k < 500; k++) {
+      const cap = rng.rango(100, 1e6), rp = rng.rango(0.1, 5), e = rng.rango(0.5, 5000), st = e * (1 + (rng.chance(0.5) ? 1 : -1) * rng.rango(0.001, 0.3));
+      const x = Rg.posicion({ capital: cap, riesgoPct: rp, entrada: e, stop: st });
+      if (!x.ok || !cerca(x.perdidaMax, cap * rp / 100, 1e-6 * cap)) { fallos.push(`pérdida máxima ≠ capital × riesgo (caso ${k})`); break; }
+    }
+    [[{ capital: 0, riesgoPct: 1, entrada: 100, stop: 95 }, 'capital 0'], [{ capital: 1000, riesgoPct: 1, entrada: 100, stop: 100 }, 'entrada = stop'],
+      [{ capital: 1000, riesgoPct: 1, entrada: 100, stop: 95, objetivo: 90 }, 'objetivo del lado del stop'], [{ capital: 1000, riesgoPct: 0, entrada: 100, stop: 95 }, 'riesgo 0'],
+      [{ capital: NaN, riesgoPct: 1, entrada: 100, stop: 95 }, 'capital no numérico']]
+      .forEach(([d, t]) => { const x = Rg.posicion(d); if (x.ok || !x.error) fallos.push(`no rechaza: ${t}`); });
+    // lectura de números en español
+    [['1,5', false, 1.5], ['1.5', false, 1.5], ['10.000', true, 10000], ['10.000,50', true, 10000.5], ['1.234', false, 1.234], ['', false, null]]
+      .forEach(([t, m, esp]) => { const x = Rg.leerNumero(t, m); if (x !== esp) fallos.push(`leerNumero(«${t}») = ${x}, se esperaba ${esp}`); });
+    if (!Number.isNaN(Rg.leerNumero('abc'))) fallos.push('leerNumero(«abc») debería ser NaN');
+    if (Rg.fmt(1000) !== '1.000' || Rg.fmt(2.5) !== '2,5' || Rg.fmt(0.4, 2) !== '0,40') fallos.push(`fmt no formatea en español (${Rg.fmt(1000)}, ${Rg.fmt(2.5)}, ${Rg.fmt(0.4, 2)})`);
+  } else if (p.id === 'simulador-expectativa') {
+    // ejemplo didáctico del enunciado: 40 % de acierto con R:R 2,5 → +0,4 R por operación
+    if (!cerca(Rg.expectativa(40, 2.5), 0.4)) fallos.push(`expectativa 40 % / 2,5 = ${Rg.expectativa(40, 2.5)} (se esperaba 0,4)`);
+    if (!cerca(Rg.expectativa(50, 1), 0)) fallos.push('expectativa 50 % / 1 debería ser 0');
+    const base = { acierto: 40, rr: 2.5, riesgoPct: 1, operaciones: 100, simulaciones: 200, semilla: 1 };
+    const a = Rg.simular(base), b = Rg.simular(base), c = Rg.simular(Object.assign({}, base, { semilla: 2 }));
+    if (!a.ok) fallos.push(`no simula con los valores por defecto: ${a.error}`);
+    else {
+      if (a.curvas.length !== 200 || a.curvas.some(cv => cv.length !== 101 || cv[0] !== 100)) fallos.push('curvas: 200 de 101 puntos que empiezan en 100 %');
+      if (JSON.stringify(a.p50) !== JSON.stringify(b.p50)) fallos.push('la misma semilla no da las mismas curvas');
+      if (JSON.stringify(a.p50) === JSON.stringify(c.p50)) fallos.push('otra semilla da las mismas curvas');
+      if (!a.p5.every((v, i) => v <= a.p50[i] + 1e-9 && a.p50[i] <= a.p95[i] + 1e-9)) fallos.push('percentiles desordenados (p5 ≤ mediana ≤ p95)');
+      if (!(a.finalPeor5 <= a.finalMediana && a.ddTipico >= 0 && a.ddTipico <= 100 && a.rachaTipica >= 1)) fallos.push('resumen incoherente');
+      if (!(a.finalMediana > 100)) fallos.push(`con expectativa +0,4 R la mediana debería ganar (${a.finalMediana})`);
+    }
+    const todo = Rg.simular(Object.assign({}, base, { acierto: 100, simulaciones: 5 }));
+    if (!todo.ok || !cerca(todo.finalMediana, 100 * Math.pow(1.025, 100), 1e-6) || todo.rachaTipica !== 0 || todo.ddTipico !== 0) fallos.push('100 % de acierto: capital × 1,025^100, sin rachas ni drawdown');
+    const nada = Rg.simular(Object.assign({}, base, { acierto: 0, simulaciones: 5 }));
+    if (!nada.ok || !cerca(nada.finalMediana, 100 * Math.pow(0.99, 100), 1e-6) || nada.rachaTipica !== 100) fallos.push('0 % de acierto: capital × 0,99^100 y racha de 100');
+    [{ acierto: 120 }, { rr: 0 }, { riesgoPct: 100 }, { operaciones: 0 }, { operaciones: 2.5 }, { simulaciones: 5000 }, { acierto: NaN }]
+      .forEach(m => { const x = Rg.simular(Object.assign({}, base, m)); if (x.ok || !x.error) fallos.push(`no rechaza ${JSON.stringify(m)}`); });
+    const t0s = Date.now(); Rg.simular(Object.assign({}, base, { operaciones: 1000, simulaciones: 1000 }));
+    if (Date.now() - t0s > 3000) fallos.push(`el caso máximo (1000 × 1000) tarda ${Date.now() - t0s} ms`);
+  } else fallos.push('herramienta sin pruebas');
+  totalFallos += fallos.length;
+  console.log(`${fallos.length ? '✗' : '✓'} ${String(p.seccion)}.${String(p.orden).padStart(2, '0')} ${p.id.padEnd(28)} herramienta: cálculos ${fallos.length ? 'con fallos' : 'correctos'}`);
+  fallos.slice(0, 8).forEach(x => console.log('    ' + x));
+}
+
 lista.forEach(p => {
+  if (p.tipo === 'Herramienta') return revisarHerramienta(p);
   const fallos = [];
   const err = (seed, esc) => msg => fallos.push(`[${esc} #${seed}] ${msg}`);
   CAMPOS.forEach(k => { if (p[k] == null || p[k] === '') fallos.push(`falta el campo «${k}»`); });
