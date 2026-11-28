@@ -138,6 +138,42 @@
 
   // regla(texto, ok, fase): fase 'conf' = depende de lo que pasa DESPUÉS del patrón
   // (confirmación / invalidación). pendiente = la vela necesaria aún no existe.
+  // ---- indicadores (sobre toda la serie, historial incluido) ----
+  // EMA: arranca en el primer valor y suaviza con α = 2 / (n + 1)
+  function ema(valores, n) {
+    var a = 2 / (n + 1), out = new Array(valores.length), e = valores[0];
+    for (var i = 0; i < valores.length; i++) { e = i === 0 ? valores[0] : e + a * (valores[i] - e); out[i] = e; }
+    return out;
+  }
+  // media simple; al principio, media de lo que haya
+  function sma(valores, n) {
+    var out = new Array(valores.length), s = 0;
+    for (var i = 0; i < valores.length; i++) {
+      s += valores[i];
+      if (i >= n) s -= valores[i - n];
+      out[i] = s / Math.min(i + 1, n);
+    }
+    return out;
+  }
+  // RSI de Wilder (n = 14); null mientras no hay n cambios
+  function rsi(cierres, n) {
+    n = n || 14;
+    var out = new Array(cierres.length), g = 0, p = 0;
+    for (var k = 0; k < cierres.length; k++) out[k] = null;
+    for (var i = 1; i < cierres.length; i++) {
+      var d = cierres[i] - cierres[i - 1], sube = Math.max(d, 0), baja = Math.max(-d, 0);
+      if (i <= n) {
+        g += sube; p += baja;
+        if (i === n) { g /= n; p /= n; out[i] = p === 0 ? 100 : 100 - 100 / (1 + g / p); }
+      } else {
+        g = (g * (n - 1) + sube) / n; p = (p * (n - 1) + baja) / n;
+        out[i] = p === 0 ? 100 : 100 - 100 / (1 + g / p);
+      }
+    }
+    return out;
+  }
+  TE.ind = { ema: ema, sma: sma, rsi: rsi };
+
   function regla(texto, ok, fase, pendiente) {
     var r = { regla: texto, ok: !!ok };
     if (fase) r.fase = fase;

@@ -36,8 +36,30 @@ function revisarEjemplo(p, ej, esc, err) {
   const gaps = new Set(ej.gaps || []);
   for (let i = 1; i < N; i++) if (!gaps.has(i) && Math.abs(c[i].o - c[i - 1].c) > 1e-9) err(`vela ${i}: apertura ≠ cierre anterior sin gap declarado`);
   // 3. tamaño
-  const [mn, mx] = ej.tipoEjemplo === 'formacion' ? [45, 65] : [30, 40];
+  const [mn, mx] = ej.tipoEjemplo === 'formacion' ? [45, 65] : ej.tipoEjemplo === 'contexto' ? [60, 80] : [30, 40];
   if (N < mn || N > mx) err(`tamaño ${N} fuera de ${mn}–${mx}`);
+  // indicadores: calculados sobre historial + visibles (≥ 260 velas), recalculados aquí y comparados
+  if (ej.indic) {
+    const cierres = (ej.cierresHist || []).concat(c.map(v => v.c));
+    if (cierres.length < 260) err(`solo ${cierres.length} velas para las medias (mínimo 260)`);
+    const n0 = cierres.length - N, cerca = (a, b, tol) => a == null ? b == null : Math.abs(a - b) <= tol;
+    [20, 50, 200].forEach(n => {
+      const e = TE.ind.ema(cierres, n).slice(n0), arr = ej.indic['ema' + n];
+      if (!arr || arr.length !== N || arr.some((x, i) => !cerca(x, e[i], 0.02))) err(`EMA ${n} no coincide con la recalculada`);
+    });
+    const r = TE.ind.rsi(cierres, 14).slice(n0);
+    if (!ej.indic.rsi || ej.indic.rsi.some((x, i) => !cerca(x, r[i], 0.2) || (x != null && (x < 0 || x > 100)))) err('RSI no coincide o se sale de 0–100');
+    if (!ej.indic.vol || ej.indic.vol.length !== N || ej.indic.vol.some(x => !(x > 0) || x !== Math.round(x))) err('volumen no válido');
+  }
+  // multi-temporalidad: cada vela del marco mayor agrega 4 del menor (apertura 1.ª, máx., mín., cierre 4.ª)
+  if (ej.marcoMayor) {
+    const M = ej.marcoMayor.candles, k = Math.floor(N / 4);
+    for (let j = 0; j < k; j++) {
+      const g = c.slice(N - 4 * (j + 1), N - 4 * j), h = M[M.length - 1 - j];
+      const ok = h && h.o === g[0].o && h.c === g[3].c && h.h === Math.max(...g.map(v => v.h)) && h.l === Math.min(...g.map(v => v.l));
+      if (!ok) { err(`marco mayor: la vela ${M.length - 1 - j} no es la agregación de 4 velas`); break; }
+    }
+  }
   // 4. validar()
   p.validar(ej).forEach(r => {
     if (!r.ok && (esc === 'funciona' || r.fase !== 'conf')) err(`regla ✗: ${r.regla}`);
@@ -79,7 +101,7 @@ function revisarEjemplo(p, ej, esc, err) {
     if (a.desde != null) idxs.push(a.desde, a.hasta);
     idxs.forEach(i => { if (!(i >= 0 && i < N)) err(`anotación ${a.tipo}: índice ${i} fuera del gráfico`); });
     if (!(a.paso >= 1 && a.paso <= 4)) err(`anotación ${a.tipo}: paso no válido`);
-    if (a.tipo === 'linea') {
+    if (a.tipo === 'linea' && a.panel !== 'rsi') {   // las del panel RSI unen valores del RSI, no velas
       [a.de, a.a].forEach(pt => {
         const v = c[pt[0]];
         if (v && Math.abs(v.h - pt[1]) > EPS && Math.abs(v.l - pt[1]) > EPS) err(`línea «${a.etiqueta || ''}» no toca el pivote de la vela ${pt[0]}`);
@@ -87,14 +109,20 @@ function revisarEjemplo(p, ej, esc, err) {
     }
     if (a.tipo === 'flecha' && esc === 'funciona') {
       const sube = a.a[1] > a.de[1];
-      const esperado = p.sesgo === 'neutral' ? ej.ruptura && ej.ruptura.dir === 'arriba' : p.sesgo === 'alcista';
+      // manda la orientación del ejemplo concreto (los neutrales y los que alternan cambian con la semilla)
+      const esperado = ej.sesgoEjemplo ? ej.sesgoEjemplo === 'alcista' : p.sesgo === 'alcista';
+      if (p.sesgo !== 'neutral' && !p.alterna && ej.sesgoEjemplo && ej.sesgoEjemplo !== p.sesgo) err(`el ejemplo es ${ej.sesgoEjemplo} pero el patrón es ${p.sesgo}`);
       if (sube !== esperado) err('la flecha de objetivo no coincide con el sesgo');
     }
   });
   if ((ej.pasoDeVela || []).length !== N) err('pasoDeVela no cubre todas las velas');
   // 9. R:R: caja en el paso 3 con entrada = cierre de confirmación, stop = invalidación y objetivo
   const cajas = (ej.annotations || []).filter(a => a.tipo === 'rr');
-  const debe = esc === 'funciona' || (ej.tipoEjemplo === 'formacion' && !!ej.ruptura);
+  // velas en «funciona» y formaciones siempre tienen entrada; en contexto, cuando la lección la define
+  if ((ej.tipoEjemplo === 'velas' && esc === 'funciona') || (ej.tipoEjemplo === 'formacion' && ej.ruptura)) {
+    if (ej.precioEntrada == null) err('falta la entrada (cierre de confirmación)');
+  }
+  const debe = ej.precioEntrada != null;
   if (debe && cajas.length !== 1) err(`la caja R:R debería aparecer una vez (hay ${cajas.length})`);
   if (!debe && cajas.length) err('caja R:R sin entrada (no hubo confirmación)');
   cajas.forEach(a => {

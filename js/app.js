@@ -244,9 +244,14 @@
       '<section class="tarjeta det-grafico" id="det-grafico" aria-label="Gráfico de ejemplo">' +
       barraZoom('d', true) +
       '<p class="variante" id="ej-variante" hidden></p>' +
-      '<div class="lienzo" id="lienzo"></div>' +
+      // multi-temporalidad: marco mayor (dirección) y menor (entrada); lado a lado en escritorio, apilados en móvil
+      '<div class="graficos" id="graficos">' +
+      '<div class="marco-mayor" id="marco-mayor" hidden><p class="titulo-marco">Marco mayor · cada 4 velas = 1 · marca la dirección</p><div class="lienzo" id="lienzo-mayor"></div></div>' +
+      '<div class="marco-menor"><p class="titulo-marco" id="titulo-menor" hidden>Marco menor · da la entrada</p><div class="lienzo" id="lienzo"></div></div>' +
+      '</div>' +
       '<p class="paso-texto" id="paso-texto" aria-live="polite"></p>' +
       '<p class="rr-texto" id="rr-texto" hidden></p>' +
+      '<div id="semaforo"></div>' +
       '<div class="controles">' +
       '<div class="paso-nav"><button class="boton icono" id="b-ant" aria-label="Paso anterior">◀</button>' +
       '<span id="paso-num"></span><button class="boton icono" id="b-sig" aria-label="Paso siguiente">▶</button></div>' +
@@ -316,6 +321,11 @@
   function pintar(animarPaso) {
     var lz = document.getElementById('lienzo');
     if (!lz || !est) return;
+    // dos marcos (multi-temporalidad): preparar el diseño antes de medir el ancho
+    var mm = est.ej.marcoMayor;
+    document.getElementById('graficos').classList.toggle('dos', !!mm);
+    document.getElementById('marco-mayor').hidden = !mm;
+    document.getElementById('titulo-menor').hidden = !mm;
     var w = Math.max(280, Math.round(lz.clientWidth || 360));
     var o = { ancho: w, ocultarDibujo: !est.dibujo, ventana: est.zoom };
     if (est.expandido) o.alto = Math.max(240, window.innerHeight - (window.innerWidth < 640 ? 330 : 210));
@@ -327,6 +337,20 @@
     var t = (est.escenario === 'falla' && k >= 3 && p.pasosFalla) ? p.pasosFalla[k - 3] : p.pasos[k - 1];
     document.getElementById('paso-texto').innerHTML = textoPaso(t);
     document.getElementById('det-grafico').classList.toggle('escenario-falla', est.escenario === 'falla');
+    if (mm) {
+      var lzM = document.getElementById('lienzo-mayor');
+      lzM.innerHTML = TE.chartSVG(mm, { ancho: Math.max(260, Math.round(lzM.clientWidth || 360)), paso: k, ocultarDibujo: !est.dibujo });
+    }
+    // semáforo de confluencia (desde el paso 3: es la decisión de entrar)
+    var cf = est.ej.confluencia, $sem = document.getElementById('semaforo');
+    if (cf && k >= 3) {
+      var nOk = cf.filter(function (x) { return x.ok; }).length;
+      var color = nOk === 5 ? 'verde' : nOk >= 3 ? 'amarillo' : 'rojo';
+      $sem.innerHTML = '<div class="semaforo s-' + color + '"><p class="sem-tit"><span class="luz" aria-hidden="true"></span>Confluencia ' + nOk + '/5 · ' +
+        (nOk === 5 ? 'todo a favor' : nOk >= 3 ? 'con cautela' : 'mejor no entrar') + '</p><ul class="checklist">' +
+        cf.map(function (x) { return '<li class="' + (x.ok ? 'ok' : 'no') + '"><span class="ico" aria-hidden="true">' + (x.ok ? '✓' : '✗') + '</span><span>' + esc(x.punto) + '</span></li>'; }).join('') +
+        '</ul></div>';
+    } else $sem.innerHTML = '';
     var $var = document.getElementById('ej-variante');
     if (est.ej.variante) { $var.innerHTML = 'Este ejemplo: <b>' + esc(est.ej.variante) + '</b> · «Otro ejemplo» cambia la variante'; $var.hidden = false; }
     else $var.hidden = true;
@@ -425,6 +449,11 @@
     if (velaActiva !== g) { if (velaActiva) velaActiva.classList.remove('activa'); g.classList.add('activa'); velaActiva = g; }
     $tip.innerHTML = '<b>Apertura</b> ' + v.o.toFixed(2) + '<br><b>Máximo</b> ' + v.h.toFixed(2) +
       '<br><b>Mínimo</b> ' + v.l.toFixed(2) + '<br><b>Cierre</b> ' + v.c.toFixed(2);
+    var ind = est.ej.indic;
+    if (ind) {
+      var vol = ind.vol[i], fv = vol >= 1e6 ? (vol / 1e6).toFixed(2).replace('.', ',') + ' M' : vol >= 1e3 ? Math.round(vol / 1e3) + ' mil' : String(vol);
+      $tip.innerHTML += '<br><b>Volumen</b> ' + fv + (ind.rsi[i] != null ? '<br><b>RSI 14</b> ' + ind.rsi[i].toFixed(1).replace('.', ',') : '');
+    }
     $tip.hidden = false;
     var tw = $tip.offsetWidth, th = $tip.offsetHeight;
     var x = e.clientX + 14, y = e.clientY - th - 12;

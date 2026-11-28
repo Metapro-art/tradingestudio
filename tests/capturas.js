@@ -123,6 +123,23 @@ async function lanzar() {
     const det = SOLO || 'hch';
     await pg.goto(url + '#/patron/' + det); await pg.waitForTimeout(300);
     await pg.screenshot({ path: path.join(OUT, `pagina-detalle-${det}-${w}.png`), fullPage: true });
+    // sección 9: dos gráficos sincronizados (multi-temporalidad) y semáforo de confluencia (5/5 y 2/5)
+    if (!SOLO) {
+      await pg.goto(url + '#/patron/multi-temporalidad'); await pg.waitForTimeout(300);
+      if (!(await pg.locator('#lienzo-mayor svg').count())) errores.push(`${w}px: multi-temporalidad no dibuja el gráfico del marco mayor`);
+      await pg.screenshot({ path: path.join(OUT, `pagina-detalle-multi-temporalidad-${w}.png`), fullPage: true });
+      const semaforos = [];
+      for (const vez of [0, 1]) {
+        if (vez) { await pg.click('#b-otro'); await pg.waitForTimeout(300); }
+        else { await pg.goto(url + '#/patron/confluencia'); await pg.waitForTimeout(300); }
+        semaforos.push(((await pg.locator('#semaforo').textContent()) || '').replace(/\s+/g, ' ').trim());
+        await pg.screenshot({ path: path.join(OUT, `pagina-detalle-confluencia-${vez}-${w}.png`), fullPage: true });
+      }
+      if (!semaforos.some(t => /5\s*\/\s*5/.test(t)) || !semaforos.some(t => /2\s*\/\s*5/.test(t)))
+        errores.push(`${w}px: el semáforo de confluencia no alterna 5/5 y 2/5 (${semaforos.join(' | ')})`);
+      await pg.goto(url + '#/ruta'); await pg.waitForTimeout(100);
+      await pg.goto(url + '#/patron/' + det); await pg.waitForTimeout(300);
+    }
     // reproducir: pulsar ▶ y capturar a mitad de animación
     await pg.click('#b-play'); await pg.waitForTimeout(900);
     await pg.locator('#det-grafico').screenshot({ path: path.join(OUT, `pagina-reproducir-${det}-${w}.png`) });

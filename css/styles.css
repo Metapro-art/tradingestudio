@@ -149,6 +149,14 @@ main.contenedor { flex: 1; padding-top: 20px; padding-bottom: 48px; outline: non
 .det-grafico { margin-top: 18px; padding: 10px 10px 14px; }
 .lienzo { position: relative; width: 100%; touch-action: pan-y; border-radius: 12px; overflow: hidden; }
 .lienzo svg { width: 100%; height: auto; display: block; }
+.graficos.dos { display: grid; gap: 12px; }
+.titulo-marco { margin: 0 4px 6px; font-size: 12.5px; font-weight: 600; color: var(--sec); }
+.semaforo { margin: 12px 4px 0; padding: 12px 14px; border-radius: var(--radio-s); border: 1px solid var(--borde); background: var(--superficie-2); display: grid; gap: 8px; }
+.sem-tit { font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.semaforo .luz { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; }
+.s-verde .luz { background: var(--alcista); color: var(--alcista); }
+.s-amarillo .luz { background: var(--resaltar); color: var(--resaltar); }
+.s-rojo .luz { background: var(--bajista); color: var(--bajista); }
 .variante { margin: 0 4px 8px; font-size: 13.5px; color: var(--sec); }
 .variante b { color: var(--resaltar); }
 .zoom-barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 2px 8px; }
@@ -353,6 +361,7 @@ body.con-grafico-expandido { overflow: hidden; }
   .nodo, .nodo-nombre { width: 180px; max-width: 180px; }
 }
 @media (min-width: 980px) {
+  .graficos.dos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .det-cabecera h1 { font-size: 34px; }
   .direccion { grid-template-columns: 1.1fr 1.4fr; align-items: center; }

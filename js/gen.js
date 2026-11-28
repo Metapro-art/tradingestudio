@@ -220,15 +220,19 @@
   }
 
   // Espejo vertical: convierte un ejemplo alcista en bajista (o al revés).
-  function espejo(ej) {
+  // Sfijo: eje de reflexión impuesto (p. ej. para reflejar el marco mayor igual que el menor)
+  function espejo(ej, Sfijo) {
     var lo = Infinity, hi = -Infinity;
     ej.candles.forEach(function (v) { lo = Math.min(lo, v.l); hi = Math.max(hi, v.h); });
     [ej.precioObjetivo, ej.precioInvalidacion].forEach(function (p) {
       if (p != null) { lo = Math.min(lo, p); hi = Math.max(hi, p); }
     });
-    var S = lo + hi;
+    var S = Sfijo != null ? Sfijo : lo + hi;
     function m(p) { return p == null ? p : r2(S - p); }
     function mp(pt) { return pt ? [pt[0], m(pt[1])] : pt; }
+    // en el panel RSI el reflejo es 100 − valor
+    function mr(p) { return p == null ? p : Math.round((100 - p) * 100) / 100; }
+    function mpr(pt) { return pt ? [pt[0], mr(pt[1])] : pt; }
     var out = {};
     Object.keys(ej).forEach(function (k) { out[k] = ej[k]; });
     out.candles = ej.candles.map(function (v) { return { o: m(v.o), h: m(v.l), l: m(v.h), c: m(v.c) }; });
@@ -238,9 +242,10 @@
     out.annotations = ej.annotations.map(function (a) {
       var b = {};
       Object.keys(a).forEach(function (k) { b[k] = a[k]; });
-      if (a.de) b.de = mp(a.de);
-      if (a.a) b.a = mp(a.a);
-      if (a.precio != null) b.precio = m(a.precio);
+      var enRsi = a.panel === 'rsi';
+      if (a.de) b.de = enRsi ? mpr(a.de) : mp(a.de);
+      if (a.a) b.a = enRsi ? mpr(a.a) : mp(a.a);
+      if (a.precio != null) b.precio = enRsi ? mr(a.precio) : m(a.precio);
       if (a.pDesde != null) b.pDesde = m(a.pDesde);
       if (a.pHasta != null) b.pHasta = m(a.pHasta);
       if (a.pMin != null) { b.pMin = m(a.pMax); b.pMax = m(a.pMin); }
@@ -254,6 +259,7 @@
       if (a.etiquetaEspejo) b.etiqueta = a.etiquetaEspejo;
       if (a.etiquetaCortaEspejo) b.etiquetaCorta = a.etiquetaCortaEspejo;
       if (a.textoEspejo) b.texto = a.textoEspejo;
+      if (a.tituloEspejo) b.titulo = a.tituloEspejo;
       return b;
     });
     if (ej.restricciones) {
@@ -265,7 +271,29 @@
       out.ruptura = { i: ej.ruptura.i, linea: ej.ruptura.linea, dir: ej.ruptura.dir === 'arriba' ? 'abajo' : 'arriba' };
     }
     if (ej.sesgoEjemplo) out.sesgoEjemplo = ej.sesgoEjemplo === 'alcista' ? 'bajista' : 'alcista';
+    if (ej.indic) {
+      out.indic = {};
+      Object.keys(ej.indic).forEach(function (k) {
+        var arr = ej.indic[k];
+        out.indic[k] = /^ema/.test(k) ? arr.map(m) : k === 'rsi' ? arr.map(mr) : arr.slice();   // el volumen no se refleja
+      });
+    }
+    if (ej.cierresHist) out.cierresHist = ej.cierresHist.map(m);
+    if (ej.marcoMayor) out.marcoMayor = espejo(ej.marcoMayor, S);
+    if (ej.niveles) out.niveles = ej.niveles.map(function (n) { var c = {}; Object.keys(n).forEach(function (k) { c[k] = n[k]; }); c.precio = m(n.precio); return c; });
     return out;
+  }
+
+  // Volumen coherente: alto en velas de mucho rango (impulsos), bajo en consolidaciones;
+  // picos[i] (índice visible) multiplica el volumen de una vela concreta (p. ej. una ruptura).
+  function volumenes(rng, velas, picos, desfase) {
+    var base = Math.pow(10, rng.rango(4.6, 6.2));
+    var rangos = velas.map(function (v) { return v.h - v.l; });
+    var medio = rangos.reduce(function (s, x) { return s + x; }, 0) / rangos.length || 1;
+    return velas.map(function (v, i) {
+      var k = (picos && picos[i - desfase]) || 1;
+      return Math.max(1, Math.round(base * (0.5 + 0.9 * Math.pow(rangos[i] / medio, 1.1)) * rng.rango(0.8, 1.2) * k));
+    });
   }
 
   // Precio de una línea [i,p]→[i,p] en el índice x
@@ -288,6 +316,7 @@
     precioBase: precioBase,
     redondear: redondear,
     espejo: espejo,
+    volumenes: volumenes,
     enLinea: enLinea
   };
 })(globalThis.TE = globalThis.TE || {});
@@ -505,6 +534,65 @@
     return ej;
   }
 
+  // ---------- ejemplos largos con indicadores (sección 9: contexto) ----------
+  // Zigzag de pivotes entre dos precios (índices absolutos): para el historial de las medias largas.
+  function zigzag(rng, desde, hasta, pIni, pFin, R0, amp) {
+    var out = [], n = Math.max(2, Math.round((hasta - desde) / rng.rango(9, 13)));
+    for (var j = 0; j <= n; j++) {
+      var t = j / n, base = pIni + (pFin - pIni) * t, a = R0 * (amp || rng.rango(1.5, 3));
+      out.push({ i: Math.round(desde + (hasta - desde) * t), p: r2(j === 0 ? pIni : j === n ? pFin : base + (j % 2 ? a : -a)) });
+    }
+    return out;
+  }
+  // cfg.forma(rng, ctx) -> { velas (serie completa sin redondear, largo ctx.T), iInicio, patronFin, iConfirmacion,
+  //   invalidacion, objetivo, claves, picosVol, gaps, restricciones, ruptura, variante, entrada (false = sin entrada) }
+  // ctx: { P, R, nVis, nHist, T, esc, opts, abs(i) } · los índices que devuelve forma son VISIBLES (0 = primera vela mostrada)
+  function ejemploLargo(rng, opts, cfg) {
+    var esc = escenarioDe(opts);
+    var P = G.precioBase(rng), R = P * rng.rango(0.008, 0.012);
+    var nVis = rng.entero(64, 76), nHist = rng.entero(200, 225);
+    var f = cfg.forma(rng, { P: P, R: R, nVis: nVis, nHist: nHist, T: nHist + nVis, esc: esc, opts: opts, abs: function (i) { return i + nHist; } });
+    var full = G.redondear(f.velas, (f.gaps || []).map(function (i) { return i + nHist; }));
+    var vol = G.volumenes(rng, full, f.picosVol || {}, nHist);
+    var cierres = full.map(function (v) { return v.c; });
+    var corta = function (arr) { return arr.slice(nHist).map(function (x) { return x == null ? null : Math.round(x * 10000) / 10000; }); };
+    var velas = full.slice(nHist), N = velas.length;
+    var ej = {
+      candles: velas, nHistorial: nHist, cierresHist: cierres.slice(0, nHist),
+      indic: { ema20: corta(TE.ind.ema(cierres, 20)), ema50: corta(TE.ind.ema(cierres, 50)), ema200: corta(TE.ind.ema(cierres, 200)),
+        rsi: corta(TE.ind.rsi(cierres, 14)), vol: vol.slice(nHist), volMedia: corta(TE.ind.sma(vol, 20)) },
+      mostrar: cfg.mostrar || { ema: [20, 50, 200], vol: true },
+      patron: [f.iInicio, f.patronFin], iConfirmacion: f.iConfirmacion,
+      precioInvalidacion: r2(f.invalidacion), precioObjetivo: r2(f.objetivo),
+      pasoDeVela: velas.map(function (v, i) { return i < f.iInicio ? 1 : i <= f.patronFin ? 2 : i <= f.iConfirmacion ? 3 : 4; }),
+      gaps: f.gaps || [], escenario: esc, tipoEjemplo: 'contexto', corte: f.patronFin + 1, R: R,
+      claves: f.claves || {}, sesgoEjemplo: 'alcista'
+    };
+    if (f.restricciones) ej.restricciones = f.restricciones;
+    if (f.ruptura) ej.ruptura = f.ruptura;
+    if (f.variante) ej.variante = f.variante;
+    var iC = f.iConfirmacion, an = [];
+    if (f.entrada !== false) {
+      ej.precioEntrada = velas[iC].c;
+      an.push({ tipo: 'rr', i: iC, hasta: Math.min(N - 1, iC + 6), entrada: ej.precioEntrada, stop: ej.precioInvalidacion, objetivo: ej.precioObjetivo, paso: 3 });
+      an.push({ tipo: 'marca', i: iC, lado: 'abajo', texto: cfg.textoEntrada || 'Entrada', color: 'confirmacion', paso: 3 });
+    }
+    an.push({ tipo: 'nivel', precio: ej.precioInvalidacion, desde: Math.max(0, iC - 3), hasta: N - 1, etiqueta: cfg.etiquetaInvalidacion || 'Invalidación', color: 'invalidacion', estilo: 'punteada', paso: 3 });
+    if (esc === 'funciona') {
+      an.push({ tipo: 'flecha', de: [iC, velas[iC].c], a: [Math.min(N - 1, iC + 6), ej.precioObjetivo], color: 'alcista', etiqueta: 'Objetivo', paso: 3 });
+    } else {
+      an.push({ tipo: 'nivel', precio: ej.precioObjetivo, desde: iC, hasta: N - 1, etiqueta: 'Objetivo (no alcanzado)', etiquetaCorta: 'No alcanzado', color: 'neutral', estilo: 'punteada', paso: 3 });
+      var iInv = TE.rules.cierraMas(velas, iC + 1, ej.precioInvalidacion, 'abajo');
+      if (iInv >= 0) an.push({ tipo: 'marca', i: iInv, lado: 'abajo', texto: 'Se invalida', paso: 4 });
+    }
+    if (cfg.dibujo) an = an.concat(cfg.dibujo(ej, velas, f) || []);
+    ej.annotations = an;
+    if (cfg.extra) cfg.extra(ej, f, full);
+    var esp = typeof cfg.espejar === 'function' ? cfg.espejar(opts) : !!cfg.espejar;
+    if (esp) ej = G.espejo(ej);
+    return ej;
+  }
+
   // ---------- construir con reintentos (determinista por semilla) ----------
   function dirInvalidacion(ej) { return ej.precioInvalidacion < ej.precioObjetivo ? 'abajo' : 'arriba'; }
 
@@ -554,6 +642,8 @@
   G.rehilar = rehilar;
   G.ejemploVelas = ejemploVelas;
   G.ejemploFormacion = ejemploFormacion;
+  G.ejemploLargo = ejemploLargo;
+  G.zigzag = zigzag;
   G.construir = construir;
   G.chequeo = chequeo;
   G.recortar = recortar;
